@@ -1,53 +1,131 @@
-# CamVeille 0.3.11
+# CamVeille
 
-Vieux téléphone Android → webcam discrète, visible depuis une page web (téléphone ou PC), sans serveur personnel.
+**Transformez un vieux téléphone Android en caméra de surveillance discrète, consultable depuis un autre téléphone ou un PC. Sans serveur à vous, sans compte, sans abonnement.**
 
-**Adresse :** https://gregzero.github.io/CamVeille/
+👉 **Application :** https://gregzero.github.io/CamVeille/
+Version actuelle : **0.3.11** · [Journal des versions](CHANGELOG.md) · [Cahier des charges](docs/CAHIER-DES-CHARGES.md) · [Suivi du développement](docs/SUIVI.md)
 
-Une seule page (`index.html`) avec deux modes, choisis à la première ouverture et mémorisés par appareil :
-- **📹 Caméra** : le vieux téléphone filme (mode discret avec écran noir maintenu allumé).
-- **👁 Visionnage** : vidéo en direct, enregistrement, photo, changement de caméra, lampe, son, rotation, médias et réglages à distance.
+<p align="center">
+  <img src="docs/captures/03-visionnage.png" width="230" alt="Visionnage en direct">
+  <img src="docs/captures/04-medias.png" width="230" alt="Médias du vieux téléphone">
+  <img src="docs/captures/02-camera.png" width="230" alt="Page caméra">
+</p>
 
-## Surveillance (sur le vieux téléphone, réglable sur place ou à distance)
-- **Détection de mouvement** : sensibilité, zone surveillée (rectangle tracé sur l'image), photo et/ou clip prolongé tant que ça bouge, pause entre deux déclenchements.
+---
+
+## Fonctionnalités
+
+**Sur le vieux téléphone (mode caméra)**
+- Caméra avant ou arrière, qualité 480p / 720p / 1080p, micro optionnel.
+- **Mode discret** : écran entièrement noir maintenu allumé (Wake Lock), activable sur place ou à distance.
+- **Détection de mouvement** : sensibilité réglable, **zone à surveiller** tracée au doigt, photo et/ou clip (prolongé tant que ça bouge), pause entre deux déclenchements.
 - **Programmation** : une photo et/ou un clip à intervalle régulier.
-- **Plage horaire** optionnelle (ex. 22:00 → 07:00).
-- **Stockage** dans l'espace privé du navigateur, avec taille maximale et durée de conservation (les plus anciens sont supprimés).
-- **Galerie** (🗂) : liste avec miniatures, lecture, téléchargement, suppression, photo/clip à la demande. Transfert direct et chiffré entre les deux appareils.
+- **Plage horaire** : par exemple de 22:00 à 07:00 uniquement.
+- **Stockage local** des photos (JPEG) et clips (WebM ou MP4), avec taille maximale et durée de conservation : les plus anciens sont supprimés automatiquement.
+- **Mise à jour automatique** de la page, sans interrompre un clip en cours.
 
-Vidéo en pair-à-pair WebRTC, chiffrée de bout en bout. Le relais public PeerJS ne sert qu'à la mise en relation. Clé secrète exigée.
+**Sur l'appareil qui regarde (mode visionnage)**
+- Vidéo **en direct**, son, lampe, changement de caméra, rotation portrait / paysage, plein écran.
+- **Enregistrement** de la vidéo et **photo** directement sur l'appareil qui regarde.
+- **Galerie des médias** du vieux téléphone : miniatures, filtre, lecture, téléchargement, suppression, **sélection multiple**.
+- **Réglages à distance** de toute la surveillance.
+- **Appairage en un scan** : un QR code, une seule fois par appareil (ou lien à coller sur un PC).
 
-## Utilisation
-1. Sur le vieux téléphone, ouvrir l'adresse, choisir « Cet appareil est la caméra » et toucher « Démarrer ».
-2. Appairer chaque appareil de visionnage **une seule fois** : scanner le QR code, ou utiliser « Partager » pour s'envoyer le lien et l'ouvrir sur le PC.
-3. Toucher « Mode discret ».
-4. Recommandé : installer CamVeille comme application (bouton « 📲 Installer » ou menu ⋮ → « Installer l'application ») et la lancer depuis son icône : plus de barre de navigateur.
+**Partout**
+- 6 **thèmes** (Auto, Nuit, Noir OLED, Clair, Océan, Ambre nuit), 4 **styles de boutons** et 4 **tailles**, au choix sur chaque appareil.
+- **Installable comme une application** (icône sur l'écran d'accueil, plein écran).
 
-## Réglages conseillés du vieux téléphone
+---
+
+## Captures d'écran
+
+| Choix du mode | Page caméra | Visionnage en direct |
+|:---:|:---:|:---:|
+| <img src="docs/captures/01-choix-du-mode.png" width="220"> | <img src="docs/captures/02-camera.png" width="220"> | <img src="docs/captures/03-visionnage.png" width="220"> |
+
+| Galerie | Sélection multiple | Réglages et zone de détection |
+|:---:|:---:|:---:|
+| <img src="docs/captures/04-medias.png" width="220"> | <img src="docs/captures/05-selection.png" width="220"> | <img src="docs/captures/07-zone-de-detection.png" width="220"> |
+
+**Thèmes et styles de boutons** (Clair + lignes fines, Océan + barre flottante, Ambre nuit + icône et libellé, Noir OLED + pastilles) :
+
+<img src="docs/captures/08-themes.png" alt="Thèmes et styles">
+
+*Les captures ont été réalisées avec une scène simulée à la place d'une vraie caméra.*
+
+---
+
+## Comment ça marche
+
+CamVeille est **une seule page web** (`index.html`) hébergée gratuitement sur GitHub Pages. La même page sert de caméra ou de visionneuse : chaque appareil choisit son rôle une fois pour toutes.
+
+```mermaid
+flowchart LR
+    A["📹 Vieux téléphone<br/>mode caméra"] <-->|"Vidéo, son, commandes, médias<br/>WebRTC pair-à-pair, chiffré de bout en bout"| B["👁 Téléphone ou PC<br/>mode visionnage"]
+    A -. "mise en relation uniquement" .-> R["Relais public PeerJS<br/>+ STUN Google"]
+    B -. "mise en relation uniquement" .-> R
+    G["GitHub Pages<br/>héberge la page"] -. "chargement de la page" .-> A
+    G -.-> B
+```
+
+1. **Mise en relation.** Au démarrage, le vieux téléphone s'annonce sur un relais public gratuit (PeerJS) avec un identifiant fixe. L'appareil qui regarde contacte cet identifiant. Le relais ne sert qu'à cet échange de « coordonnées » : il ne voit ni la vidéo ni les données.
+2. **Connexion directe.** Les deux appareils ouvrent ensuite une connexion **WebRTC pair-à-pair**, chiffrée de bout en bout (DTLS-SRTP). Si un réseau 4G l'empêche, un relais TURN public prend le relais pour le flux, qui reste chiffré.
+3. **Clé secrète.** Le vieux téléphone génère une clé aléatoire, contenue dans le QR code. Sans elle, il refuse toute connexion. « Nouvelle clé » révoque tous les accès.
+4. **Commandes et médias.** Lampe, mode discret, réglages, liste des médias, téléchargement des fichiers (par morceaux de 48 Ko) : tout passe par un canal de données sur la même connexion chiffrée.
+5. **Stockage.** Les médias restent sur le vieux téléphone, dans l'espace privé du navigateur (OPFS). Ils ne quittent le téléphone que lorsque vous les téléchargez.
+6. **Détection de mouvement.** Deux fois par seconde, l'image est réduite à 64×48 pixels en niveaux de gris et comparée à la précédente, dans la zone choisie. Il faut deux images de suite au-dessus du seuil pour déclencher, ce qui évite les faux positifs.
+7. **Mises à jour.** À chaque connexion, les deux appareils comparent leur version et le plus ancien se recharge. Le vieux téléphone vérifie aussi toutes les 30 minutes si une version plus récente est en ligne.
+
+---
+
+## Démarrage rapide
+
+1. **Sur le vieux téléphone** : ouvrez https://gregzero.github.io/CamVeille/, choisissez **« Cet appareil est la caméra »** et touchez **Démarrer la caméra**.
+2. **Sur l'appareil qui regarde** : ouvrez la même adresse, choisissez **« Regarder une caméra »** et touchez **Scanner le QR code** (la webcam d'un PC fonctionne aussi). Sinon, utilisez « Partager » sur le vieux téléphone pour vous envoyer le lien.
+3. **Installez CamVeille comme application** sur le vieux téléphone (bouton « Installer », ou menu ⋮ → « Ajouter à l'écran d'accueil »), lancez-la depuis son icône, touchez l'écran une fois puis passez en **mode discret**.
+
+### Réglages conseillés du vieux téléphone
 - Branché sur secteur, luminosité au minimum.
-- Options pour les développeurs → « Rester activé ».
+- Options pour les développeurs → **« Rester activé »** (l'écran ne s'éteint jamais pendant la charge).
 - Batterie → pas d'optimisation pour le navigateur.
-- Épinglage d'écran.
+- Épinglage d'écran sur CamVeille.
 
-## Journal des versions
-- **0.3.11** : icônes, style et taille des boutons aussi sur le vieux téléphone et dans les panneaux (médias, réglages, appairage).
-- **0.3.10** : icône « espion » pour le mode discret.
-- **0.3.9** : taille des boutons au choix (petite, normale, grande, très grande — la barre passe sur plusieurs lignes si besoin).
-- **0.3.8** : thèmes (Auto, Nuit, Noir OLED, Clair, Océan, Ambre nuit) et styles de boutons (pastilles rondes, lignes fines, icône + libellé, barre flottante), au choix dans ⚙ → Apparence, mémorisés par appareil ; icônes vectorielles à la place des emojis dans la barre.
-- **0.3.7** : versions de la page et du vieux téléphone affichées dans ⚙ côté visionnage.
-- **0.3.6** : mode caméra — le premier toucher sur l'écran passe en plein écran (heure, batterie et boutons Android masqués) et on y reste, y compris quand le mode discret est activé/désactivé à distance ; barres système en noir.
-- **0.3.5** : instructions d'installation pour Firefox Android.
-- **0.3.4** : installable comme application (icône, plein écran sans barre de navigateur, même quand le mode discret est activé à distance) ; un toucher sur l'écran noir force le plein écran dans le navigateur.
-- **0.3.3** : mise à jour automatique — à la connexion, l'appareil le plus ancien se recharge sur la nouvelle version ; le vieux téléphone vérifie aussi toutes les 30 min (en attendant la fin d'un clip) et reprend le mode discret après rechargement. Aperçu de la zone de détection réduit (on peut faire défiler autour).
-- **0.3.2** : bouton 🌑 pour activer/désactiver à distance le mode discret du vieux téléphone ; galerie avec filtre (photos, vidéos, mouvement, programmés, manuels) et sélection multiple pour télécharger ou supprimer plusieurs médias d'un coup.
-- **0.3.1** : détection de mouvement (sensibilité, zone, photo/clip, pause, clip prolongé tant que ça bouge) ; alerte dans la page de visionnage.
-- **0.3.0** : stockage des médias sur le vieux téléphone, programmation photo/clip, plage horaire, réglages partagés (sur place ou à distance), galerie distante. Barre du lecteur simplifiée : 🔌 🔗 ✕ ⇄ passent dans ⚙.
-- **0.2.2** : bouton ⟳ de rotation de l'image par quarts de tour (portrait / paysage), mémorisé par caméra et appliqué aussi aux photos et aux enregistrements. Bouton de reconnexion devenu 🔌.
-- **0.2.1** : lecteur de QR code intégré au mode visionnage (« 📷 Scanner le QR code », y compris avec la webcam d'un PC) ; bouton 🔗 pour scanner une autre caméra depuis le lecteur.
-- **0.2.0** : une seule page avec choix du mode (caméra / visionnage). `camera.html` redirige vers le mode caméra (identifiant et clé conservés, appairages existants toujours valides). Plein écran sur iPhone.
-- **0.1.0** : première version (deux pages séparées).
+### Navigateurs
+| Rôle | Compatible |
+|---|---|
+| Caméra | Chrome, Edge, Samsung Internet, Brave, Opera, Firefox récent (Android) |
+| Visionnage | Tout navigateur récent : Chrome, Firefox, Edge, Safari (Android, iPhone, PC, Mac) |
 
-## Limites
-- La surveillance ne tourne que tant que la page caméra est ouverte (l'APK native lèvera cette limite).
-- Les médias du vieux téléphone ne sont pas visibles dans sa Galerie : on les consulte et télécharge depuis la page.
-- Certains réseaux 4G nécessitent un relais TURN (celui de PeerJS est utilisé par défaut, sans garantie).
+Formats : photos en JPEG ; vidéos en **MP4** (H.264) si le navigateur sait l'enregistrer (Chrome récent, Safari), sinon en **WebM** (VP8/VP9, par exemple sous Firefox). Les fichiers WebM se lisent très bien avec VLC.
+
+---
+
+## Vie privée et cadre légal
+
+- Aucun serveur ne stocke vos images. Le relais PeerJS ne voit que deux identifiants aléatoires.
+- Le lien d'appairage contient la clé secrète : ne l'envoyez qu'à vous-même.
+- En France, filmer une personne à son insu dans un lieu privé est interdit (article 226-1 du code pénal). Prévenez les personnes susceptibles d'être filmées (invités, aide à domicile, nounou…).
+
+## Limites actuelles
+- La surveillance ne tourne que tant que la page caméra est ouverte. L'écran reste allumé mais noir : une page web ne peut pas filmer écran éteint.
+- Après un rechargement, il faut toucher une fois l'écran du vieux téléphone pour retrouver le plein écran (exigence d'Android).
+- Les médias ne sont pas visibles dans la Galerie Android du vieux téléphone : on les consulte depuis CamVeille.
+- Certains réseaux 4G nécessitent un relais TURN public, sans garantie de disponibilité.
+
+La suite prévue (partage du lien depuis un visionneur, application Android native…) est détaillée dans le [suivi du développement](docs/SUIVI.md).
+
+---
+
+## Structure du dépôt
+
+| Fichier | Rôle |
+|---|---|
+| `index.html` | L'application complète (HTML, CSS, JavaScript) |
+| `camera.html` | Ancienne adresse du mode caméra, redirige vers `index.html` |
+| `manifest.webmanifest`, `icon-*.png` | Installation comme application |
+| `CHANGELOG.md` | Journal des versions |
+| `docs/CAHIER-DES-CHARGES.md` | Cahier des charges |
+| `docs/SUIVI.md` | Suivi du développement, tests, bugs, feuille de route |
+| `docs/captures/` | Captures d'écran |
+
+Bibliothèques chargées depuis jsDelivr : [PeerJS](https://peerjs.com/) 1.5.4 (mise en relation WebRTC), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4, [jsQR](https://github.com/cozmo/jsQR) 1.4.0 (lecture du QR code quand le navigateur n'a pas de lecteur intégré).

@@ -1,0 +1,76 @@
+# Journal des versions — CamVeille
+
+Toutes les versions sont publiées sur https://gregzero.github.io/CamVeille/ (branche `main`).
+
+## 0.3.11 — 2026-12-09
+- Icônes vectorielles, style et taille des boutons aussi sur le vieux téléphone (Démarrer, Mode discret, Médias, Surveillance, Copier, Partager, Nouvelle clé…) et dans les panneaux (médias, réglages, appairage).
+- Réglages d'apparence disponibles en mode caméra (⚙ Surveillance → Apparence).
+
+## 0.3.10 — 2026-12-09
+- Icône « espion » (chapeau et lunettes) pour le mode discret.
+
+## 0.3.9 — 2026-12-09
+- Taille des boutons au choix : petite, normale, grande, très grande. La barre passe sur plusieurs lignes si besoin.
+
+## 0.3.8 — 2026-12-09
+- **Thèmes** : Auto (suit le système), Nuit, Noir OLED, Clair, Océan, Ambre nuit.
+- **Styles de boutons** : pastilles rondes, lignes fines, icône + libellé, barre flottante sur la vidéo.
+- Choix mémorisés par appareil (⚙ → Apparence).
+- Icônes vectorielles à la place des emojis dans la barre de visionnage (rendu identique sur tous les appareils).
+- Barre compacte sur petit écran.
+
+## 0.3.7 — 2026-12-09
+- Versions de la page et du vieux téléphone affichées dans ⚙ côté visionnage.
+
+## 0.3.6 — 2026-12-09
+- Mode caméra : le premier toucher passe en plein écran (heure, batterie et boutons Android masqués) et on y reste, même quand le mode discret est activé/désactivé à distance.
+- Barres système en noir en mode caméra.
+
+## 0.3.5 — 2026-12-09
+- Instructions d'installation pour Firefox Android.
+
+## 0.3.4 — 2026-12-09
+- **Installable comme application** (manifeste, icônes, affichage plein écran) : plus de barre de navigateur.
+- Bouton « Installer l'application » (Chrome) et explications.
+- Un toucher sur l'écran noir force le plein écran dans le navigateur.
+
+## 0.3.3 — 2026-12-08
+- **Mise à jour automatique** : à la connexion, l'appareil le plus ancien se recharge sur la nouvelle version ; le vieux téléphone vérifie aussi toutes les 30 min (en attendant la fin d'un clip).
+- Le mode discret est conservé après un rechargement.
+- Aperçu de la zone de détection réduit (on peut faire défiler la page autour).
+- *Cause du bug « mode discret à distance / suppression impossibles » : la page du vieux téléphone était restée sur une ancienne version.*
+
+## 0.3.2 — 2026-12-08
+- Bouton de **mode discret à distance**.
+- Galerie : **filtre** (photos, vidéos, mouvement, programmés, manuels) et **sélection multiple** pour télécharger ou supprimer plusieurs médias.
+- Miniatures gardées en mémoire entre deux affichages.
+
+## 0.3.1 — 2026-12-08
+- **Détection de mouvement** : sensibilité 1 à 10, zone à surveiller tracée au doigt (dans le sens de l'image affichée), photo et/ou clip prolongé tant que ça bouge (5 min max), pause entre deux déclenchements.
+- Alerte « Mouvement détecté » dans la page de visionnage.
+
+## 0.3.0 — 2026-12-08
+- **Stockage** des photos et clips sur le vieux téléphone (espace privé du navigateur, OPFS), écriture des clips au fil de l'eau.
+- **Programmation** photo/clip à intervalle régulier, **plage horaire**.
+- Limites de stockage (taille maximale, durée de conservation) avec suppression automatique des plus anciens.
+- **Réglages** partagés : sur le vieux téléphone ou à distance.
+- **Galerie distante** : liste avec miniatures, lecture, téléchargement, suppression, photo/clip à la demande.
+- Barre du lecteur simplifiée : Reconnecter, Scanner une autre caméra, Oublier et Changer de mode passent dans ⚙.
+
+## 0.2.2 — 2026-12-08
+- Rotation de l'image par quarts de tour (portrait / paysage), mémorisée par caméra et appliquée aux photos et enregistrements.
+
+## 0.2.1 — 2026-12-08
+- **Lecteur de QR code intégré** au mode visionnage (y compris avec la webcam d'un PC).
+- Bouton pour scanner une autre caméra depuis le lecteur.
+
+## 0.2.0 — 2026-12-08
+- **Page unique** avec choix du mode (caméra / visionnage), mémorisé par appareil.
+- `camera.html` redirige vers le mode caméra (appairages conservés).
+- Plein écran sur iPhone.
+
+## 0.1.0 — 2026-12-08
+- Première version : `camera.html` (vieux téléphone) et `index.html` (visionnage).
+- Vidéo en direct WebRTC pair-à-pair via PeerJS, clé secrète, appairage par QR code (une seule fois).
+- Mode discret (écran noir + Wake Lock), changement de caméra, lampe, son.
+- Enregistrement vidéo et photo côté visionnage.
