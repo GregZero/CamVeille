@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>CamVeille 0.3.6</title>
+<title>CamVeille 0.3.7</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -202,6 +202,7 @@ button:disabled{opacity:.4}
     <div id="sForm"></div>
     <div id="devSection" class="card hidden">
       <h3>Cet appareil</h3>
+      <div class="small" id="vVersions"></div>
       <div class="row">
         <button class="sec" id="bReco">🔌 Reconnecter</button>
         <button class="sec" id="bPair">🔗 Scanner une autre caméra</button>
@@ -303,7 +304,7 @@ button:disabled{opacity:.4}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION = '0.3.6';
+const VERSION = '0.3.7';
 const $ = s => document.querySelector(s);
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -1372,6 +1373,7 @@ function initViewer(cam) {
     if ('stealth' in msg) setStealthBtn(!!msg.stealth);
     if (msg.type === 'updating') { setStatus('Le vieux téléphone se met à jour…', 'wait'); return; }
     if (msg.type === 'ok') {
+      showVersions(msg.v);
       if (!msg.v || cmpVer(msg.v, VERSION) < 0) toast('Le vieux téléphone utilise une ancienne version : il va se mettre à jour.');
       else if (cmpVer(msg.v, VERSION) > 0 && selfUpdate(msg.v, () => setStatus('Mise à jour de cette page…', 'wait'))) return;
       setStatus('Connecté, attente vidéo…', 'wait');
@@ -1511,6 +1513,10 @@ function initViewer(cam) {
     else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen(); // iPhone
   });
   $('#bReco').addEventListener('click', () => { denied = false; if (peer) { peer.destroy(); peer = null; } connect(); });
+  function showVersions(camV) {
+    $('#vVersions').textContent = `Cette page : v${VERSION} · Vieux téléphone : ${camV ? 'v' + camV : 'non connecté'}`;
+  }
+  showVersions(null);
   let camStealth = false;
   function setStealthBtn(on) {
     camStealth = on;
