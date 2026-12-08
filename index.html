@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111111">
-<title>CamVeille 0.3.1</title>
+<title>CamVeille 0.3.2</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -78,6 +78,13 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
 .item .meta{font-size:.78rem;padding:6px 8px;color:#bbb}
 .item .acts{display:flex;gap:4px;padding:0 6px 6px}
 .item .acts button{flex:1;padding:6px;font-size:.95rem;background:#2a2a2e}
+.item .chk{display:none;position:absolute;right:6px;top:6px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.4);text-align:center;line-height:20px;font-size:.85rem;color:transparent}
+#mGrid.selmode .chk{display:block}
+#mGrid.selmode .acts{display:none}
+.item.sel{outline:3px solid #2f6fed}
+.item.sel .chk{background:#2f6fed;border-color:#2f6fed;color:#fff}
+#bar button.act{background:#2f6fed}
+button:disabled{opacity:.4}
 #mView{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.96);display:flex;flex-direction:column}
 #mView .top{display:flex;gap:8px;align-items:center;padding:10px}
 #vwTitle{flex:1;font-size:.9rem;color:#bbb}
@@ -174,6 +181,7 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
     <button id="bSound" title="Son" class="hidden">🔇</button>
     <button id="bFull" title="Plein écran">⛶</button>
     <button id="bRot" title="Pivoter l'image (portrait / paysage)">⟳</button>
+ <button id="bStealth" title="Mode discret du vieux téléphone (écran noir)">🌑</button>
     <button id="bMedia" title="Médias enregistrés sur le vieux téléphone">🗂</button>
     <button id="bCfg" title="Réglages">⚙</button>
   </div>
@@ -242,6 +250,23 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
       <button class="sec" id="mPhoto">📸 Prendre une photo</button>
       <button class="sec" id="mClip">🎬 Lancer un clip</button>
     </div>
+    <div class="row">
+      <select id="mFilter" style="flex:1;width:auto">
+        <option value="all">Tous les médias</option><option value="photo">📷 Photos</option><option value="video">🎬 Vidéos</option>
+        <option value="mvt">🏃 Mouvement</option><option value="prog">⏱ Programmés</option><option value="man">✋ Manuels</option>
+      </select>
+      <button class="sec" id="mSelBtn">☑ Sélectionner</button>
+    </div>
+    <div id="mSelBar" class="card hidden" style="margin-top:10px">
+      <div class="small" id="mSelInfo"></div>
+      <div class="row">
+        <button class="sec" id="mSelAll">Tout</button>
+        <button class="sec" id="mSelNone">Aucun</button>
+        <button id="mSelDl">⬇ Télécharger</button>
+        <button class="danger" id="mSelDel">🗑 Supprimer</button>
+      </div>
+    </div>
+    <div class="small" id="mBatch"></div>
     <div class="grid" id="mGrid"></div>
     <div class="row"><button class="sec hidden" id="mMore">Afficher plus</button></div>
   </div>
@@ -270,7 +295,7 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION = '0.3.1';
+const VERSION = '0.3.2';
 const $ = s => document.querySelector(s);
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -465,60 +490,133 @@ async function openSettings(snapFn, rot = 0) {
   };
 }
 
-/* --- Galerie --- */
+/* --- Galerie (avec filtre et sélection multiple) --- */
 const TRIG = { man: '✋ manuel', prog: '⏱ programmé', mvt: '🏃 mouvement' };
-let mItems = [], mShown = 0, mThumbUrls = [], mGen = 0;
+const FILTERS = {
+  all: () => true, photo: i => i.kind === 'photo', video: i => i.kind === 'video',
+  mvt: i => i.trig === 'mvt', prog: i => i.trig === 'prog', man: i => i.trig === 'man'
+};
+let mItems = [], mList = [], mShown = 0, mGen = 0, mRender = 0, selMode = false, busy = false;
+const thumbCache = new Map(); // nom → URL de miniature (gardée entre deux affichages)
+const sel = new Set();
 async function openMedia() { $('#pMedia').classList.remove('hidden'); await refreshMedia(); }
 async function refreshMedia() {
-  if ($('#pMedia').classList.contains('hidden')) return;
+  if ($('#pMedia').classList.contains('hidden') || busy) return;
   const gen = ++mGen, g = $('#mGrid');
-  g.innerHTML = '<div class="small">Chargement…</div>';
+  if (!mItems.length) g.innerHTML = '<div class="small">Chargement…</div>';
   let res;
   try { res = await backend.list(); }
   catch (e) { if (gen === mGen) g.innerHTML = '<div class="small">Liste indisponible : ' + esc(e.message) + '</div>'; return; }
   if (gen !== mGen) return;
   mItems = res.items;
   $('#mUsage').textContent = usageText(res.usage);
-  mThumbUrls.forEach(u => URL.revokeObjectURL(u)); mThumbUrls = [];
-  g.innerHTML = mItems.length ? '' : '<div class="small">Aucun média enregistré.</div>';
+  const names = new Set(mItems.map(i => i.name));
+  for (const [n, u] of thumbCache) if (!names.has(n)) { URL.revokeObjectURL(u); thumbCache.delete(n); }
+  for (const n of [...sel]) if (!names.has(n)) sel.delete(n);
+  renderMedia();
+}
+function renderMedia() {
+  const f = FILTERS[$('#mFilter').value] || FILTERS.all;
+  mList = mItems.filter(f);
+  mRender++;
   mShown = 0;
+  $('#mGrid').innerHTML = mList.length ? '' : '<div class="small">Aucun média.</div>';
+  $('#mGrid').classList.toggle('selmode', selMode);
   showMoreMedia();
+  updateSel();
 }
 function showMoreMedia() {
-  const gen = mGen, g = $('#mGrid'), next = mItems.slice(mShown, mShown + 30), thumbs = [];
+  const r = mRender, g = $('#mGrid'), next = mList.slice(mShown, mShown + 30), todo = [];
   mShown += next.length;
   next.forEach(it => {
     const el = document.createElement('div');
-    el.className = 'item';
-    el.innerHTML = `<div class="th"><span class="badge">${it.kind === 'photo' ? '📷' : '🎬'} ${TRIG[it.trig] || ''}</span></div>
+    el.className = 'item' + (sel.has(it.name) ? ' sel' : '');
+    el.innerHTML = `<div class="th"><span class="badge">${it.kind === 'photo' ? '📷' : '🎬'} ${TRIG[it.trig] || ''}</span><span class="chk">✓</span></div>
       <div class="meta">${fmtDate(it.ts)} · ${fmtSize(it.size)}</div>
       <div class="acts"><button data-a="view" title="Voir">▶</button><button data-a="dl" title="Télécharger">⬇</button><button data-a="del" title="Supprimer">🗑</button></div>`;
-    el.querySelector('.th').onclick = el.querySelector('[data-a=view]').onclick = () => viewMedia(it, false);
+    el.querySelector('.th').onclick = () => selMode ? toggleSel(it) : viewMedia(it, false);
+    el.querySelector('[data-a=view]').onclick = () => viewMedia(it, false);
     el.querySelector('[data-a=dl]').onclick = () => viewMedia(it, true);
     el.querySelector('[data-a=del]').onclick = () => delMedia(it);
     it.el = el;
     g.appendChild(el);
-    thumbs.push(it);
+    if (thumbCache.has(it.name)) el.querySelector('.th').style.backgroundImage = `url(${thumbCache.get(it.name)})`;
+    else todo.push(it);
   });
-  $('#mMore').classList.toggle('hidden', mShown >= mItems.length);
+  $('#mMore').classList.toggle('hidden', mShown >= mList.length);
   (async () => { // miniatures une par une pour ne pas saturer la connexion
-    for (const it of thumbs) {
-      if (gen !== mGen) return;
+    for (const it of todo) {
+      if (r !== mRender) return;
       try {
         const b = await backend.thumb(it.name);
-        if (b && gen === mGen) { const u = URL.createObjectURL(b); mThumbUrls.push(u); it.el.querySelector('.th').style.backgroundImage = `url(${u})`; }
+        if (!b) continue;
+        const u = URL.createObjectURL(b);
+        thumbCache.set(it.name, u);
+        if (it.el) it.el.querySelector('.th').style.backgroundImage = `url(${u})`;
       } catch (e) {}
     }
   })();
 }
+function toggleSel(it) {
+  if (sel.has(it.name)) sel.delete(it.name); else sel.add(it.name);
+  if (it.el) it.el.classList.toggle('sel', sel.has(it.name));
+  updateSel();
+}
+function updateSel() {
+  const items = mItems.filter(i => sel.has(i.name)), bytes = items.reduce((a, i) => a + i.size, 0);
+  $('#mSelInfo').textContent = items.length ? `${items.length} sélectionné${items.length > 1 ? 's' : ''} · ${fmtSize(bytes)}` : 'Touchez les médias pour les sélectionner';
+  $('#mSelDl').disabled = $('#mSelDel').disabled = !items.length || busy;
+  $('#mSelBtn').textContent = selMode ? '✕ Terminer' : '☑ Sélectionner';
+  $('#mSelBar').classList.toggle('hidden', !selMode);
+}
+function setSelMode(on) { selMode = on; if (!on) sel.clear(); renderMedia(); }
+function forget(names) {
+  const set = new Set(names);
+  mItems = mItems.filter(i => { if (!set.has(i.name)) return true; if (i.el) i.el.remove(); return false; });
+  mList = mList.filter(i => !set.has(i.name));
+  names.forEach(n => sel.delete(n));
+  updateSel();
+}
 async function delMedia(it) {
   if (!confirm('Supprimer ce média du vieux téléphone ?')) return false;
-  try { await backend.del(it.name); }
+  try { await backend.del([it.name]); }
   catch (e) { alert('Échec : ' + e.message); return false; }
-  if (it.el) it.el.remove();
-  mItems = mItems.filter(x => x !== it);
+  forget([it.name]);
   return true;
 }
+async function batchDownload() {
+  const items = mItems.filter(i => sel.has(i.name));
+  if (!items.length || busy) return;
+  busy = true; updateSel();
+  let ok = 0;
+  for (let k = 0; k < items.length; k++) {
+    const it = items[k];
+    try {
+      const blob = await backend.get(it.name, got => { $('#mBatch').textContent = `⬇ ${k + 1}/${items.length} · ${Math.min(100, Math.round(got / it.size * 100))} %`; });
+      download(blob, 'camveille_' + it.name);
+      ok++;
+      await sleep(400); // laisse le navigateur enregistrer chaque fichier
+    } catch (e) { $('#mBatch').textContent = `Erreur sur ${it.name} : ${e.message}`; await sleep(1500); }
+  }
+  $('#mBatch').textContent = `✓ ${ok}/${items.length} fichier${items.length > 1 ? 's' : ''} téléchargé${ok > 1 ? 's' : ''}`;
+  busy = false; updateSel();
+}
+async function batchDelete() {
+  const names = mItems.filter(i => sel.has(i.name)).map(i => i.name);
+  if (!names.length || busy) return;
+  if (!confirm(`Supprimer ${names.length} média${names.length > 1 ? 's' : ''} du vieux téléphone ? C'est définitif.`)) return;
+  busy = true; updateSel();
+  try { await backend.del(names); forget(names); $('#mBatch').textContent = `🗑 ${names.length} supprimé${names.length > 1 ? 's' : ''}`; }
+  catch (e) { alert('Échec : ' + e.message); }
+  busy = false; updateSel();
+  refreshMedia(); // met à jour l'espace utilisé
+}
+$('#mFilter').addEventListener('change', renderMedia);
+$('#mSelBtn').addEventListener('click', () => setSelMode(!selMode));
+$('#mSelAll').addEventListener('click', () => { mList.forEach(i => sel.add(i.name)); renderMedia(); });
+$('#mSelNone').addEventListener('click', () => { sel.clear(); renderMedia(); });
+$('#mSelDl').addEventListener('click', batchDownload);
+$('#mSelDel').addEventListener('click', batchDelete);
 let vw = { it: null, blob: null, url: null };
 function closeView() {
   $('#mView').classList.add('hidden');
@@ -819,7 +917,7 @@ function initCamera() {
         await sendFile(conn, rid, f);
         data = { mime: mimeOf(args.name), size: f.size };
       }
-      else if (op === 'del') await Store.del(args.name);
+      else if (op === 'del') { for (const n of [].concat(args.names || args.name)) await Store.del(n); }
       else if (op === 'capture') await capture(args.what);
       else throw new Error('opération inconnue');
       reply(true, data);
@@ -833,7 +931,7 @@ function initCamera() {
     list: async () => { const items = await listMedia(); return { items, usage: await usage(items) }; },
     thumb: n => Store.thumb(n),
     get: n => Store.file(n),
-    del: n => Store.del(n),
+    del: async names => { for (const n of names) await Store.del(n); },
     capture: w => capture(w)
   };
   $('#cMediaBtn').addEventListener('click', openMedia);
@@ -931,7 +1029,7 @@ function initCamera() {
       if (!authed) {
         if (msg.type === 'auth' && msg.k === key) {
           authed = true; clearTimeout(timer);
-          conn.send({ type: 'ok', v: VERSION, facing: settings.facing, audio: settings.audio });
+          conn.send({ type: 'ok', v: VERSION, facing: settings.facing, audio: settings.audio, stealth });
           callViewer(conn);
         } else {
           conn.send({ type: 'denied' });
@@ -972,6 +1070,8 @@ function initCamera() {
         conn.send({ type: 'info', torch: torchOn, torchOk: ok });
       } else if (msg.type === 'recall') {
         callViewer(conn);
+      } else if (msg.type === 'stealth') {
+        if (msg.on) await enterStealth(); else exitStealth();
       } else if (msg.type === 'req') {
         handleReq(conn, msg);
       }
@@ -1015,8 +1115,9 @@ function initCamera() {
     stealth = true;
     $('#cPreview').srcObject = null; // pas d'affichage local = moins de batterie
     $('#stealth').style.display = 'block';
-    try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
+    try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {} // refusé si déclenché à distance : l'écran noir suffit
     keepAwake();
+    broadcast({ type: 'info', stealth: true });
   }
   function exitStealth() {
     stealth = false;
@@ -1024,6 +1125,7 @@ function initCamera() {
     $('#stealth').classList.remove('show');
     $('#cPreview').srcObject = stream;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    broadcast({ type: 'info', stealth: false });
   }
   let infoT;
   $('#stealth').addEventListener('click', e => {
@@ -1169,7 +1271,7 @@ function initViewer(cam) {
     list: () => rpc('list'),
     thumb: async n => { const r = await rpc('thumb', { name: n }); return r ? new Blob([toBuf(r.buf)], { type: r.mime }) : null; },
     get: (n, onP) => rpc('get', { name: n }, onP),
-    del: n => rpc('del', { name: n }),
+    del: names => rpc('del', { names }),
     capture: w => rpc('capture', { what: w })
   };
   let mediaRefreshT;
@@ -1198,6 +1300,7 @@ function initViewer(cam) {
       if (msg.kind === 'media') { clearTimeout(mediaRefreshT); mediaRefreshT = setTimeout(refreshMedia, 1000); }
       return;
     }
+    if ('stealth' in msg) setStealthBtn(!!msg.stealth);
     if (msg.type === 'ok') {
       setStatus('Connecté, attente vidéo…', 'wait');
       clearTimeout(streamT);
@@ -1336,6 +1439,13 @@ function initViewer(cam) {
     else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen(); // iPhone
   });
   $('#bReco').addEventListener('click', () => { denied = false; if (peer) { peer.destroy(); peer = null; } connect(); });
+  let camStealth = false;
+  function setStealthBtn(on) {
+    camStealth = on;
+    $('#bStealth').classList.toggle('act', on);
+    $('#bStealth').title = on ? 'Mode discret actif : toucher pour rallumer l’aperçu du vieux téléphone' : 'Passer le vieux téléphone en mode discret (écran noir)';
+  }
+  $('#bStealth').addEventListener('click', () => { send({ type: 'stealth', on: !camStealth }); toast(camStealth ? 'Mode discret désactivé' : 'Mode discret activé'); });
   $('#devSection').classList.remove('hidden');
   $('#bMedia').addEventListener('click', openMedia);
   $('#bCfg').addEventListener('click', () => openSettings(async () => {
