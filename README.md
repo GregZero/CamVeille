@@ -1,4 +1,4 @@
-# CamVeille 0.3.3
+# CamVeille 0.3.4
 
 Vieux téléphone Android → webcam discrète, visible depuis une page web (téléphone ou PC), sans serveur personnel.
 
@@ -21,6 +21,7 @@ Vidéo en pair-à-pair WebRTC, chiffrée de bout en bout. Le relais public PeerJ
 1. Sur le vieux téléphone, ouvrir l'adresse, choisir « Cet appareil est la caméra » et toucher « Démarrer ».
 2. Appairer chaque appareil de visionnage **une seule fois** : scanner le QR code, ou utiliser « Partager » pour s'envoyer le lien et l'ouvrir sur le PC.
 3. Toucher « Mode discret ».
+4. Recommandé : installer CamVeille comme application (bouton « 📲 Installer » ou menu ⋮ → « Installer l'application ») et la lancer depuis son icône : plus de barre de navigateur.
 
 ## Réglages conseillés du vieux téléphone
 - Branché sur secteur, luminosité au minimum.
@@ -29,6 +30,7 @@ Vidéo en pair-à-pair WebRTC, chiffrée de bout en bout. Le relais public PeerJ
 - Épinglage d'écran.
 
 ## Journal des versions
+- **0.3.4** : installable comme application (icône, plein écran sans barre de navigateur, même quand le mode discret est activé à distance) ; un toucher sur l'écran noir force le plein écran dans le navigateur.
 - **0.3.3** : mise à jour automatique — à la connexion, l'appareil le plus ancien se recharge sur la nouvelle version ; le vieux téléphone vérifie aussi toutes les 30 min (en attendant la fin d'un clip) et reprend le mode discret après rechargement. Aperçu de la zone de détection réduit (on peut faire défiler autour).
 - **0.3.2** : bouton 🌑 pour activer/désactiver à distance le mode discret du vieux téléphone ; galerie avec filtre (photos, vidéos, mouvement, programmés, manuels) et sélection multiple pour télécharger ou supprimer plusieurs médias d'un coup.
 - **0.3.1** : détection de mouvement (sensibilité, zone, photo/clip, pause, clip prolongé tant que ça bouge) ; alerte dans la page de visionnage.
