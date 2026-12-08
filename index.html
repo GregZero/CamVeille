@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>CamVeille 0.1.0</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#111;color:#eee;font-family:system-ui,-apple-system,sans-serif}
+#app{display:flex;flex-direction:column;height:100%}
+#stage{position:relative;flex:1;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+video{width:100%;height:100%;object-fit:contain;background:#000}
+.pill{position:absolute;top:10px;padding:5px 10px;border-radius:20px;font-size:.8rem;background:rgba(0,0,0,.6)}
+#status{left:10px}
+#status::before{content:'●';margin-right:6px;color:#999}
+#status.live::before{color:#3c3}
+#status.wait::before{color:#fc3}
+#status.err::before{color:#f44}
+#rec{right:10px;color:#f55;display:none}
+#rec.on{display:block}
+#bar{display:flex;gap:6px;padding:8px;justify-content:center;flex-wrap:wrap;background:#18181b}
+#bar button{font:inherit;font-size:1.25rem;min-width:52px;padding:10px;border:0;border-radius:12px;background:#2a2a2e;color:#eee;cursor:pointer}
+#bar button.on{background:#b22}
+#bar button:disabled{opacity:.35}
+#toast{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);padding:8px 14px;border-radius:10px;font-size:.9rem;display:none;max-width:90%;text-align:center}
+#setup{max-width:480px;margin:40px auto;padding:16px}
+#setup .card{background:#1c1c1f;border-radius:12px;padding:16px}
+#setup input{width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#2a2a2e;color:#eee;font:inherit;margin:10px 0}
+#setup button{padding:10px 16px;border:0;border-radius:10px;background:#2f6fed;color:#fff;font:inherit}
+.hidden{display:none!important}
+small{color:#777}
+</style>
+</head>
+<body>
+<div id="setup" class="hidden">
+  <h2>CamVeille <small>v0.1.0</small></h2>
+  <div class="card">
+    <p>Aucune caméra enregistrée.</p>
+    <p>Sur le vieux téléphone, ouvrez <b>camera.html</b> et scannez le QR code avec l’appareil photo de ce téléphone. Il suffit de le faire <b>une seule fois</b>.</p>
+    <p>Sur un PC, collez le lien affiché sous le QR code :</p>
+    <input id="linkInput" placeholder="https://…/index.html#id=…&k=…">
+    <button id="btnLink">Enregistrer la caméra</button>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <div id="stage">
+    <video id="video" autoplay muted playsinline></video>
+    <div id="status" class="pill wait">Connexion…</div>
+    <div id="rec" class="pill">⏺ 00:00</div>
+    <div id="toast"></div>
+  </div>
+  <div id="bar">
+    <button id="btnRec" title="Enregistrer">⏺</button>
+    <button id="btnSnap" title="Photo">📷</button>
+    <button id="btnSwitch" title="Changer de caméra">🔄</button>
+    <button id="btnTorch" title="Lampe">🔦</button>
+    <button id="btnSound" title="Son" class="hidden">🔇</button>
+    <button id="btnFull" title="Plein écran">⛶</button>
+    <button id="btnReco" title="Reconnecter">↻</button>
+    <button id="btnForget" title="Oublier cette caméra">✕</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+'use strict';
+const VERSION = '0.1.0';
+const $ = s => document.querySelector(s);
+const LS = {
+  get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+  del: k => { try { localStorage.removeItem(k); } catch (e) {} }
+};
+
+/* ---------- Appairage (une seule fois) ---------- */
+function parseCreds(str) {
+  const i = str.indexOf('#');
+  const p = new URLSearchParams(i >= 0 ? str.slice(i + 1) : str);
+  const id = p.get('id'), k = p.get('k');
+  return id && k ? { id, k } : null;
+}
+let cam = parseCreds(location.hash);
+if (cam) {
+  LS.set('cv.cam', JSON.stringify(cam));
+  history.replaceState(null, '', location.pathname + location.search); // la clé disparaît de la barre d'adresse
+} else {
+  try { cam = JSON.parse(LS.get('cv.cam') || 'null'); } catch (e) { cam = null; }
+}
+
+$('#btnLink').addEventListener('click', () => {
+  const c = parseCreds($('#linkInput').value.trim());
+  if (!c) { alert('Lien invalide.'); return; }
+  LS.set('cv.cam', JSON.stringify(c));
+  location.reload();
+});
+
+/* ---------- UI ---------- */
+const video = $('#video');
+function setStatus(t, cls) { const el = $('#status'); el.textContent = t; el.className = 'pill ' + (cls || ''); }
+let toastT;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => el.style.display = 'none', 3000); }
+
+/* ---------- Connexion ---------- */
+let peer = null, conn = null, call = null, retryT = null, denied = false, streamT = null;
+
+function scheduleRetry(delay = 5000) {
+  if (denied) return;
+  clearTimeout(retryT);
+  retryT = setTimeout(connect, delay);
+}
+
+function connect() {
+  clearTimeout(retryT);
+  if (denied) return;
+  setStatus('Connexion…', 'wait');
+  if (!peer || peer.destroyed) {
+    peer = new Peer({ debug: 1 });
+    peer.on('open', openConn);
+    peer.on('call', onCall);
+    peer.on('disconnected', () => { setTimeout(() => { if (peer && !peer.destroyed && peer.disconnected) peer.reconnect(); }, 2000); });
+    peer.on('error', e => {
+      if (e.type === 'peer-unavailable') setStatus('Caméra hors ligne', 'err');
+      else setStatus('Erreur : ' + e.type, 'err');
+      if (peer.destroyed) peer = null;
+      scheduleRetry();
+    });
+  } else if (peer.open) {
+    openConn();
+  } else if (peer.disconnected) {
+    peer.reconnect();
+  }
+}
+
+function openConn() {
+  if (conn) { const old = conn; conn = null; try { old.close(); } catch (e) {} }
+  const c = peer.connect(cam.id, { reliable: true });
+  conn = c;
+  c.on('open', () => c.send({ type: 'auth', k: cam.k }));
+  c.on('data', onData);
+  c.on('close', () => { if (conn !== c) return; setStatus('Déconnecté', 'err'); scheduleRetry(); });
+  c.on('error', () => { if (conn === c) scheduleRetry(); });
+}
+
+function onData(msg) {
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'ok') {
+    setStatus('Connecté, attente vidéo…', 'wait');
+    clearTimeout(streamT);
+    streamT = setTimeout(() => { if (!video.srcObject && conn && conn.open) conn.send({ type: 'recall' }); }, 8000);
+  } else if (msg.type === 'denied') {
+    denied = true;
+    setStatus('Clé refusée : rescannez le QR code', 'err');
+  } else if (msg.type === 'info') {
+    if ('torch' in msg) $('#btnTorch').classList.toggle('on', !!msg.torch);
+    if (msg.torchOk === false) toast('Lampe non disponible sur cette caméra');
+  } else if (msg.type === 'err') {
+    toast(msg.msg);
+  }
+}
+
+function onCall(c) {
+  if (c.peer !== cam.id) { c.close(); return; }
+  if (call && call !== c) { const old = call; call = null; try { old.close(); } catch (e) {} }
+  call = c;
+  c.answer();
+  c.on('stream', s => showStream(s));
+  c.on('close', () => {
+    if (call !== c) return;
+    call = null;
+    if (recorder) stopRec();
+    video.srcObject = null;
+    setStatus('Flux interrompu', 'err');
+    scheduleRetry(2000);
+  });
+}
+
+function showStream(s) {
+  clearTimeout(streamT);
+  if (recorder && video.srcObject !== s) stopRec();
+  video.srcObject = s;
+  video.play().catch(() => {});
+  setStatus('En direct', 'live');
+  $('#btnSound').classList.toggle('hidden', s.getAudioTracks().length === 0);
+}
+
+/* ---------- Enregistrement ---------- */
+let recorder = null, chunks = [], recStart = 0, recTimer = null, recWake = null;
+function pickMime() {
+  const list = ['video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  return list.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+}
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`; };
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+async function startRec() {
+  const s = video.srcObject;
+  if (!s) { toast('Pas de vidéo à enregistrer'); return; }
+  if (!window.MediaRecorder) { toast('Enregistrement non pris en charge par ce navigateur'); return; }
+  const mime = pickMime();
+  try { recorder = new MediaRecorder(s, mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : undefined); }
+  catch (e) { toast('Erreur : ' + e.message); recorder = null; return; }
+  chunks = [];
+  const name = 'camveille_' + stamp();
+  recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  recorder.onstop = () => {
+    const type = recorder && recorder.mimeType || mime || 'video/webm';
+    const ext = type.includes('mp4') ? 'mp4' : 'webm';
+    if (chunks.length) download(new Blob(chunks, { type }), name + '.' + ext);
+    chunks = []; recorder = null;
+  };
+  recorder.start(1000);
+  recStart = Date.now();
+  $('#btnRec').classList.add('on'); $('#btnRec').textContent = '⏹';
+  $('#rec').classList.add('on');
+  recTimer = setInterval(() => {
+    const t = Math.floor((Date.now() - recStart) / 1000);
+    $('#rec').textContent = '⏺ ' + String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+  }, 500);
+  try { if ('wakeLock' in navigator) recWake = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+function stopRec() {
+  if (recorder && recorder.state !== 'inactive') recorder.stop();
+  clearInterval(recTimer);
+  $('#btnRec').classList.remove('on'); $('#btnRec').textContent = '⏺';
+  $('#rec').classList.remove('on'); $('#rec').textContent = '⏺ 00:00';
+  if (recWake) { recWake.release().catch(() => {}); recWake = null; }
+}
+$('#btnRec').addEventListener('click', () => recorder ? stopRec() : startRec());
+
+$('#btnSnap').addEventListener('click', () => {
+  if (!video.videoWidth) { toast('Pas de vidéo'); return; }
+  const c = document.createElement('canvas');
+  c.width = video.videoWidth; c.height = video.videoHeight;
+  c.getContext('2d').drawImage(video, 0, 0);
+  c.toBlob(b => { download(b, 'camveille_' + stamp() + '.jpg'); toast('Photo enregistrée'); }, 'image/jpeg', 0.92);
+});
+
+/* ---------- Commandes ---------- */
+const send = m => { if (conn && conn.open) conn.send(m); else toast('Non connecté'); };
+$('#btnSwitch').addEventListener('click', () => send({ type: 'switch' }));
+$('#btnTorch').addEventListener('click', () => send({ type: 'torch' }));
+$('#btnSound').addEventListener('click', () => {
+  video.muted = !video.muted;
+  $('#btnSound').textContent = video.muted ? '🔇' : '🔊';
+  video.play().catch(() => {});
+});
+$('#btnFull').addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else $('#stage').requestFullscreen().catch(() => {});
+});
+$('#btnReco').addEventListener('click', () => { denied = false; if (peer) { peer.destroy(); peer = null; } connect(); });
+$('#btnForget').addEventListener('click', () => {
+  if (!confirm('Oublier cette caméra ? Il faudra rescanner le QR code.')) return;
+  LS.del('cv.cam'); if (peer) peer.destroy(); location.reload();
+});
+
+// Retour sur la page (téléphone réveillé, onglet réaffiché) : on vérifie la connexion
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && cam && !denied && (!conn || !conn.open || !video.srcObject)) connect();
+});
+
+/* ---------- Lancement ---------- */
+if (cam) { $('#app').classList.remove('hidden'); connect(); }
+else $('#setup').classList.remove('hidden');
+</script>
+</body>
+</html>

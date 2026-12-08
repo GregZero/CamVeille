@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>CamVeille – Caméra 0.1.0</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#111;color:#eee;min-height:100vh}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem;margin:.2em 0 .6em}
+h1 small{font-size:.7rem;color:#777;font-weight:400}
+.card{background:#1c1c1f;border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;margin:.6em 0 .2em;font-size:.85rem;color:#aaa}
+select,button{font:inherit}
+select{width:100%;padding:8px;border-radius:8px;background:#2a2a2e;color:#eee;border:1px solid #444}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{padding:10px 14px;border-radius:10px;border:0;background:#2f6fed;color:#fff;cursor:pointer}
+button.sec{background:#33343a}
+button.danger{background:#6d2626}
+button.big{width:100%;padding:16px;font-size:1.05rem}
+#preview{width:100%;border-radius:10px;background:#000;aspect-ratio:4/3;object-fit:cover;display:block}
+#qr{width:220px;height:220px;image-rendering:pixelated;background:#fff;border-radius:8px;display:block;margin:8px auto}
+.status{font-size:.9rem;color:#8cf;margin:8px 0}
+.small{font-size:.78rem;color:#888;word-break:break-all}
+.hidden{display:none!important}
+#stealth{position:fixed;inset:0;background:#000;display:none;z-index:10;cursor:none;user-select:none}
+#stealth .info{position:absolute;left:0;right:0;bottom:30px;text-align:center;color:#555;font-size:.85rem;opacity:0;transition:opacity .3s;pointer-events:none}
+#stealth.show .info{opacity:1;pointer-events:auto}
+#stealth button{margin-top:10px;background:#1a1a1a;color:#777}
+</style>
+</head>
+<body>
+<main>
+  <h1>CamVeille · Caméra <small id="ver"></small></h1>
+
+  <div class="card">
+    <label for="facing">Caméra</label>
+    <select id="facing"><option value="environment">Arrière</option><option value="user">Avant</option></select>
+    <label for="res">Qualité</label>
+    <select id="res"><option value="480">480p (économe)</option><option value="720">720p</option><option value="1080">1080p</option></select>
+    <label for="audio">Micro</label>
+    <select id="audio"><option value="0">Désactivé</option><option value="1">Activé</option></select>
+    <div class="row"><button id="btnStart" class="big">Démarrer la caméra</button></div>
+  </div>
+
+  <div id="running" class="hidden">
+    <video id="preview" autoplay muted playsinline></video>
+    <div class="status" id="status">—</div>
+
+    <button id="btnStealth" class="big">🌑 Mode discret (écran noir)</button>
+
+    <div class="card" style="margin-top:12px">
+      <div>Scannez ce QR code avec le téléphone qui regardera, <b>une seule fois</b>. Il ouvre la page de visionnage et mémorise la caméra.</div>
+      <img id="qr" alt="QR code d'appairage">
+      <div class="small" id="link"></div>
+      <div class="row">
+        <button class="sec" id="btnCopy">Copier le lien</button>
+        <button class="sec" id="btnShare">Partager</button>
+        <button class="danger" id="btnNewKey">Nouvelle clé</button>
+      </div>
+      <div class="small" style="margin-top:8px">« Nouvelle clé » déconnecte tous les visionneurs : il faudra rescanner.</div>
+    </div>
+    <div class="small" id="wlInfo"></div>
+  </div>
+</main>
+
+<div id="stealth">
+  <div class="info">
+    <div id="stealthStatus"></div>
+    <button id="btnExitStealth">Quitter le mode discret</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script>
+'use strict';
+const VERSION = '0.1.0';
+const $ = s => document.querySelector(s);
+const LS = {
+  get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+const hex = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.toString(16).padStart(2, '0')).join('');
+
+let camId = LS.get('cv.id'); if (!camId) { camId = 'cv-' + hex(10); LS.set('cv.id', camId); }
+let key = LS.get('cv.key'); if (!key) { key = hex(16); LS.set('cv.key', key); }
+let settings = { facing: 'environment', res: '720', audio: false };
+try { Object.assign(settings, JSON.parse(LS.get('cv.settings') || '{}')); } catch (e) {}
+const saveSettings = () => LS.set('cv.settings', JSON.stringify(settings));
+
+const RES = { '480': [640, 480], '720': [1280, 720], '1080': [1920, 1080] };
+let stream = null, peer = null, wakeLock = null, torchOn = false, started = false, stealth = false;
+const viewers = new Map(); // peerId -> { conn, call }
+
+$('#ver').textContent = 'v' + VERSION;
+$('#facing').value = settings.facing;
+$('#res').value = settings.res;
+$('#audio').value = settings.audio ? '1' : '0';
+
+function setStatus(t) {
+  const n = viewers.size;
+  const txt = t + (n ? ` · ${n} visionneur${n > 1 ? 's' : ''}` : '');
+  $('#status').textContent = txt;
+  $('#stealthStatus').textContent = txt;
+}
+let lastStatus = '—';
+const status = t => { lastStatus = t; setStatus(t); };
+
+/* ---------- Caméra ---------- */
+async function openStream() {
+  const [w, h] = RES[settings.res] || RES['720'];
+  return navigator.mediaDevices.getUserMedia({
+    video: { facingMode: { ideal: settings.facing }, width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: 20, max: 25 } },
+    audio: settings.audio ? { echoCancellation: true, noiseSuppression: true } : false
+  });
+}
+
+async function startCamera() {
+  // libérer l'ancienne caméra d'abord (beaucoup de téléphones n'en ouvrent pas deux)
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = await openStream();
+  torchOn = false;
+  if (!stealth) $('#preview').srcObject = stream;
+  const vt = stream.getVideoTracks()[0];
+  if (vt) vt.addEventListener('ended', () => setTimeout(recoverCamera, 1000));
+  for (const v of viewers.values()) replaceTracks(v.call);
+}
+
+function replaceTracks(call) {
+  const pc = call && call.peerConnection;
+  if (!pc || !stream) return;
+  pc.getSenders().forEach(s => {
+    const kind = s.track && s.track.kind;
+    if (!kind) return;
+    const t = kind === 'video' ? stream.getVideoTracks()[0] : stream.getAudioTracks()[0];
+    if (t) s.replaceTrack(t).catch(() => {});
+  });
+}
+
+let recovering = false;
+async function recoverCamera() {
+  if (recovering || !started) return;
+  recovering = true;
+  try { await startCamera(); status('Caméra relancée'); }
+  catch (e) { status('Caméra indisponible, nouvel essai…'); setTimeout(() => { recovering = false; recoverCamera(); }, 5000); return; }
+  recovering = false;
+}
+
+async function setTorch(on) {
+  const t = stream && stream.getVideoTracks()[0];
+  if (!t || !t.getCapabilities) return false;
+  if (!t.getCapabilities().torch) return false;
+  await t.applyConstraints({ advanced: [{ torch: on }] });
+  torchOn = on;
+  return true;
+}
+
+/* ---------- Relais PeerJS ---------- */
+function startPeer() {
+  if (peer && !peer.destroyed) peer.destroy();
+  status('Connexion au relais…');
+  peer = new Peer(camId, { debug: 1 });
+  peer.on('open', () => status('En ligne, en attente d’un visionneur'));
+  peer.on('connection', handleConn);
+  peer.on('disconnected', () => {
+    status('Relais perdu, reconnexion…');
+    setTimeout(() => { if (peer && !peer.destroyed && peer.disconnected) peer.reconnect(); }, 3000);
+  });
+  peer.on('error', err => {
+    if (err.type === 'unavailable-id') {
+      status('Identifiant encore occupé, nouvel essai dans 10 s…');
+      setTimeout(startPeer, 10000);
+    } else if (['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected'].includes(err.type)) {
+      status('Réseau indisponible, nouvel essai…');
+      setTimeout(() => {
+        if (!peer || peer.destroyed) startPeer();
+        else if (peer.disconnected) peer.reconnect();
+      }, 5000);
+    } else {
+      console.warn('PeerJS', err.type, err);
+    }
+  });
+}
+
+function handleConn(conn) {
+  let authed = false;
+  const timer = setTimeout(() => { if (!authed) conn.close(); }, 15000);
+  conn.on('data', msg => {
+    if (!msg || typeof msg !== 'object') return;
+    if (!authed) {
+      if (msg.type === 'auth' && msg.k === key) {
+        authed = true; clearTimeout(timer);
+        conn.send({ type: 'ok', v: VERSION, facing: settings.facing, audio: settings.audio });
+        callViewer(conn);
+      } else {
+        conn.send({ type: 'denied' });
+        setTimeout(() => conn.close(), 500);
+      }
+      return;
+    }
+    handleCommand(conn, msg);
+  });
+  conn.on('close', () => dropViewer(conn.peer, conn));
+  conn.on('error', () => dropViewer(conn.peer, conn));
+}
+
+function callViewer(conn) {
+  const prev = viewers.get(conn.peer);
+  if (prev && prev.call) prev.call.close();
+  if (!stream) { conn.send({ type: 'err', msg: 'Caméra non démarrée' }); return; }
+  const call = peer.call(conn.peer, stream);
+  viewers.set(conn.peer, { conn, call });
+  status('En ligne');
+}
+
+function dropViewer(id, conn) {
+  const v = viewers.get(id);
+  if (!v || (conn && v.conn !== conn)) return;
+  if (v.call) v.call.close();
+  viewers.delete(id);
+  status(peer && peer.open ? 'En ligne' : lastStatus);
+}
+
+function broadcast(msg) { for (const v of viewers.values()) { try { v.conn.send(msg); } catch (e) {} } }
+
+async function handleCommand(conn, msg) {
+  try {
+    if (msg.type === 'switch') {
+      settings.facing = settings.facing === 'user' ? 'environment' : 'user';
+      $('#facing').value = settings.facing; saveSettings();
+      await startCamera();
+      broadcast({ type: 'info', facing: settings.facing, torch: false });
+    } else if (msg.type === 'torch') {
+      const ok = await setTorch(!torchOn);
+      conn.send({ type: 'info', torch: torchOn, torchOk: ok });
+    } else if (msg.type === 'recall') {
+      callViewer(conn);
+    }
+  } catch (e) {
+    conn.send({ type: 'err', msg: String(e && e.message || e) });
+  }
+}
+
+/* ---------- Veille ---------- */
+async function keepAwake() {
+  if (!('wakeLock' in navigator)) { $('#wlInfo').textContent = 'Wake Lock non disponible : activez « Rester activé » dans les options développeur.'; return false; }
+  try {
+    if (wakeLock) return true;
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+    $('#wlInfo').textContent = 'Écran maintenu allumé (Wake Lock actif).';
+    return true;
+  } catch (e) { $('#wlInfo').textContent = 'Wake Lock refusé : ' + e.message; return false; }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !started) return;
+  keepAwake();
+  const t = stream && stream.getVideoTracks()[0];
+  if (!t || t.readyState === 'ended') recoverCamera();
+  if (peer && !peer.destroyed && peer.disconnected) peer.reconnect();
+});
+
+/* ---------- QR / lien ---------- */
+function viewerUrl() {
+  const u = new URL('index.html', location.href);
+  u.hash = 'id=' + camId + '&k=' + key;
+  return u.href;
+}
+function renderQR() {
+  const q = qrcode(0, 'M');
+  q.addData(viewerUrl());
+  q.make();
+  $('#qr').src = q.createDataURL(6, 2);
+  $('#link').textContent = viewerUrl();
+}
+
+/* ---------- Mode discret ---------- */
+async function enterStealth() {
+  stealth = true;
+  $('#preview').srcObject = null; // pas d'affichage local = moins de batterie
+  $('#stealth').style.display = 'block';
+  try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
+  keepAwake();
+}
+function exitStealth() {
+  stealth = false;
+  $('#stealth').style.display = 'none';
+  $('#stealth').classList.remove('show');
+  $('#preview').srcObject = stream;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+let infoT;
+$('#stealth').addEventListener('click', e => {
+  if (e.target.id === 'btnExitStealth') return;
+  $('#stealth').classList.add('show');
+  clearTimeout(infoT);
+  infoT = setTimeout(() => $('#stealth').classList.remove('show'), 4000);
+});
+$('#btnExitStealth').addEventListener('click', exitStealth);
+$('#btnStealth').addEventListener('click', enterStealth);
+
+/* ---------- Démarrage ---------- */
+async function start() {
+  $('#btnStart').disabled = true;
+  status('Ouverture de la caméra…');
+  try {
+    await startCamera();
+  } catch (e) {
+    $('#btnStart').disabled = false;
+    alert('Impossible d’ouvrir la caméra : ' + e.message + '\n(La page doit être en HTTPS et l’accès caméra autorisé.)');
+    return;
+  }
+  started = true;
+  LS.set('cv.autostart', '1');
+  $('#running').classList.remove('hidden');
+  $('#btnStart').textContent = 'Caméra active';
+  renderQR();
+  startPeer();
+  keepAwake();
+}
+$('#btnStart').addEventListener('click', start);
+
+async function onSettingChange() {
+  const audioBefore = settings.audio;
+  settings.facing = $('#facing').value;
+  settings.res = $('#res').value;
+  settings.audio = $('#audio').value === '1';
+  saveSettings();
+  if (!started) return;
+  try { await startCamera(); } catch (e) { status('Erreur caméra : ' + e.message); return; }
+  if (audioBefore !== settings.audio) for (const v of viewers.values()) callViewer(v.conn); // nouvel appel si le micro change
+}
+['#facing', '#res', '#audio'].forEach(s => $(s).addEventListener('change', onSettingChange));
+
+$('#btnCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(viewerUrl()); $('#btnCopy').textContent = 'Copié ✓'; }
+  catch (e) { prompt('Copiez ce lien :', viewerUrl()); }
+});
+$('#btnShare').addEventListener('click', () => {
+  if (navigator.share) navigator.share({ title: 'CamVeille', url: viewerUrl() }).catch(() => {});
+  else prompt('Copiez ce lien :', viewerUrl());
+});
+$('#btnNewKey').addEventListener('click', () => {
+  if (!confirm('Générer une nouvelle clé ? Tous les visionneurs devront rescanner le QR code.')) return;
+  key = hex(16); LS.set('cv.key', key);
+  for (const v of viewers.values()) { try { v.conn.close(); } catch (e) {} }
+  renderQR();
+});
+
+if (LS.get('cv.autostart') === '1') start();
+</script>
+</body>
+</html>
