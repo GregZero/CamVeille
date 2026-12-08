@@ -1,4 +1,4 @@
-# CamVeille 0.3.2
+# CamVeille 0.3.3
 
 Vieux téléphone Android → webcam discrète, visible depuis une page web (téléphone ou PC), sans serveur personnel.
 
@@ -29,6 +29,7 @@ Vidéo en pair-à-pair WebRTC, chiffrée de bout en bout. Le relais public PeerJ
 - Épinglage d'écran.
 
 ## Journal des versions
+- **0.3.3** : mise à jour automatique — à la connexion, l'appareil le plus ancien se recharge sur la nouvelle version ; le vieux téléphone vérifie aussi toutes les 30 min (en attendant la fin d'un clip) et reprend le mode discret après rechargement. Aperçu de la zone de détection réduit (on peut faire défiler autour).
 - **0.3.2** : bouton 🌑 pour activer/désactiver à distance le mode discret du vieux téléphone ; galerie avec filtre (photos, vidéos, mouvement, programmés, manuels) et sélection multiple pour télécharger ou supprimer plusieurs médias d'un coup.
 - **0.3.1** : détection de mouvement (sensibilité, zone, photo/clip, pause, clip prolongé tant que ça bouge) ; alerte dans la page de visionnage.
 - **0.3.0** : stockage des médias sur le vieux téléphone, programmation photo/clip, plage horaire, réglages partagés (sur place ou à distance), galerie distante. Barre du lecteur simplifiée : 🔌 🔗 ✕ ⇄ passent dans ⚙.

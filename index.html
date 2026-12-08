@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111111">
-<title>CamVeille 0.3.2</title>
+<title>CamVeille 0.3.3</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -68,7 +68,7 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
 .fld input[type=time]{width:120px}
 .fld input[type=checkbox]{width:22px;height:22px;flex-shrink:0}
 .fld input[type=range]{width:160px;padding:0}
-.zone{position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:8px;overflow:hidden;touch-action:none;user-select:none;margin-top:6px}
+.zone{position:relative;width:min(100%,60vh);max-width:420px;aspect-ratio:4/3;margin-left:auto!important;margin-right:auto!important;background:#000;border-radius:8px;overflow:hidden;touch-action:none;user-select:none;margin-top:6px}
 .zone img{width:100%;height:100%;object-fit:fill;display:block;opacity:.85;pointer-events:none}
 .zone .rect{position:absolute;border:2px solid #3c3;background:rgba(60,200,60,.15);pointer-events:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
@@ -295,7 +295,7 @@ button:disabled{opacity:.4}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION = '0.3.2';
+const VERSION = '0.3.3';
 const $ = s => document.querySelector(s);
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -426,6 +426,33 @@ function mapRect(z, f, r) {
   return { x: Math.min(ax, bx), y: Math.min(ay, by), w: Math.abs(bx - ax), h: Math.abs(by - ay) };
 }
 
+/* ---------- Mise à jour automatique ----------
+   Les deux appareils comparent leur version à la connexion : le plus ancien se recharge. */
+const cmpVer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+let updating = false;
+function selfUpdate(target, beforeReload) {
+  if (updating) return false;
+  // garde-fou : une seule tentative par version cible toutes les 10 min (cache GitHub Pages)
+  let last = {};
+  try { last = JSON.parse(LS.get('cv.upd') || '{}'); } catch (e) {}
+  if (last.v === target && Date.now() - last.t < 600000) return false;
+  LS.set('cv.upd', JSON.stringify({ v: target, t: Date.now() }));
+  updating = true;
+  if (beforeReload) beforeReload();
+  setTimeout(async () => {
+    try { await fetch(location.pathname, { cache: 'reload' }); } catch (e) {} // force le navigateur à reprendre la nouvelle page
+    location.reload();
+  }, 1500);
+  return true;
+}
+async function checkOnlineVersion() {
+  try {
+    const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
+    const m = /const VERSION = '([\d.]+)'/.exec(t);
+    return m ? m[1] : null;
+  } catch (e) { return null; }
+}
+
 /* ---------- Panneaux partagés ----------
    « backend » est fourni par le mode actif : accès local (caméra) ou à distance (visionnage). */
 let backend = null;
@@ -460,7 +487,12 @@ async function openSettings(snapFn, rot = 0) {
     try {
       const u = await snapFn();
       if (!u) return;
-      img.onload = () => { if (img.naturalWidth) zone.style.aspectRatio = img.naturalWidth + '/' + img.naturalHeight; };
+      img.onload = () => {
+        if (!img.naturalWidth) return;
+        const ratio = img.naturalWidth / img.naturalHeight;
+        zone.style.aspectRatio = img.naturalWidth + '/' + img.naturalHeight;
+        zone.style.width = `min(100%, ${Math.round(40 * ratio)}vh)`; // au plus 40 % de la hauteur d'écran : on peut faire défiler autour
+      };
       img.src = u;
     } catch (e) {}
   };
@@ -1029,6 +1061,7 @@ function initCamera() {
       if (!authed) {
         if (msg.type === 'auth' && msg.k === key) {
           authed = true; clearTimeout(timer);
+          if (msg.v && cmpVer(msg.v, VERSION) > 0) camUpdate(msg.v); // le visionneur est plus récent
           conn.send({ type: 'ok', v: VERSION, facing: settings.facing, audio: settings.audio, stealth });
           callViewer(conn);
         } else {
@@ -1113,6 +1146,7 @@ function initCamera() {
   /* --- Mode discret --- */
   async function enterStealth() {
     stealth = true;
+    LS.set('cv.stealth', '1');
     $('#cPreview').srcObject = null; // pas d'affichage local = moins de batterie
     $('#stealth').style.display = 'block';
     try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {} // refusé si déclenché à distance : l'écran noir suffit
@@ -1121,6 +1155,7 @@ function initCamera() {
   }
   function exitStealth() {
     stealth = false;
+    LS.del('cv.stealth');
     $('#stealth').style.display = 'none';
     $('#stealth').classList.remove('show');
     $('#cPreview').srcObject = stream;
@@ -1155,7 +1190,17 @@ function initCamera() {
     startPeer();
     keepAwake();
     updateWatch();
+    if (LS.get('cv.stealth') === '1') enterStealth(); // reprend le mode discret après une mise à jour
   }
+  function camUpdate(v) {
+    if (clip) { setTimeout(() => camUpdate(v), 5000); return; } // attend la fin du clip en cours
+    if (selfUpdate(v, () => { status('Mise à jour vers la version ' + v + '…'); broadcast({ type: 'updating', v }); })) return;
+  }
+  setInterval(async () => { // toutes les 30 min, regarde si une nouvelle version est en ligne
+    if (!started) return;
+    const v = await checkOnlineVersion();
+    if (v && cmpVer(v, VERSION) > 0) camUpdate(v);
+  }, 1800000);
   $('#cStart').addEventListener('click', start);
 
   async function onSettingChange() {
@@ -1242,7 +1287,7 @@ function initViewer(cam) {
     if (conn) { const old = conn; conn = null; failPending('connexion renouvelée'); try { old.close(); } catch (e) {} }
     const c = peer.connect(cam.id, { reliable: true });
     conn = c;
-    c.on('open', () => c.send({ type: 'auth', k: cam.k }));
+    c.on('open', () => c.send({ type: 'auth', k: cam.k, v: VERSION }));
     c.on('data', onData);
     c.on('close', () => { if (conn !== c) return; failPending('connexion perdue'); setStatus('Déconnecté', 'err'); scheduleRetry(); });
     c.on('error', () => { if (conn === c) scheduleRetry(); });
@@ -1301,7 +1346,10 @@ function initViewer(cam) {
       return;
     }
     if ('stealth' in msg) setStealthBtn(!!msg.stealth);
+    if (msg.type === 'updating') { setStatus('Le vieux téléphone se met à jour…', 'wait'); return; }
     if (msg.type === 'ok') {
+      if (!msg.v || cmpVer(msg.v, VERSION) < 0) toast('Le vieux téléphone utilise une ancienne version : il va se mettre à jour.');
+      else if (cmpVer(msg.v, VERSION) > 0 && selfUpdate(msg.v, () => setStatus('Mise à jour de cette page…', 'wait'))) return;
       setStatus('Connecté, attente vidéo…', 'wait');
       clearTimeout(streamT);
       streamT = setTimeout(() => { if (!video.srcObject && conn && conn.open) conn.send({ type: 'recall' }); }, 8000);
