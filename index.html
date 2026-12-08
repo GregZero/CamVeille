@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111111">
-<title>CamVeille 0.2.0</title>
+<title>CamVeille 0.2.1</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -51,6 +51,11 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
 #bar{display:flex;gap:6px;padding:8px;justify-content:center;flex-wrap:wrap;background:#18181b}
 #bar button{font-size:1.25rem;min-width:52px;padding:10px;border-radius:12px;background:#2a2a2e;color:#eee}
 #bar button.on{background:#b22}
+#scan{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#scanVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#scanFrame{position:relative;width:min(70vw,70vh);aspect-ratio:1;border:3px solid rgba(255,255,255,.85);border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
+#scanMsg{position:relative;margin-top:18px;padding:6px 12px;border-radius:10px;background:rgba(0,0,0,.6);text-align:center}
+#scan button{position:relative;margin-top:14px}
 #toast{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);padding:8px 14px;border-radius:10px;font-size:.9rem;display:none;max-width:90%;text-align:center}
 </style>
 </head>
@@ -109,7 +114,9 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
   <h1>CamVeille · Visionnage <small id="ver3"></small></h1>
   <div class="card">
     <p>Aucune caméra enregistrée sur cet appareil.</p>
-    <p>Sur le vieux téléphone, en mode caméra : scannez le QR code avec l'appareil photo de ce téléphone, ou envoyez-vous le lien et collez-le ici. Il suffit de le faire <b>une seule fois</b>.</p>
+    <p>Le vieux téléphone doit être en mode caméra et afficher son QR code. Il suffit de faire l'appairage <b>une seule fois</b>.</p>
+    <button id="vScanBtn" class="big">📷 Scanner le QR code</button>
+    <p class="small" style="margin-top:14px">Sans caméra : envoyez-vous le lien (bouton « Partager » sur le vieux téléphone) et collez-le ici.</p>
     <input id="vLinkInput" placeholder="https://…#id=…&k=…">
     <div class="row"><button id="vLinkBtn">Enregistrer la caméra</button></div>
   </div>
@@ -132,16 +139,25 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
     <button id="bSound" title="Son" class="hidden">🔇</button>
     <button id="bFull" title="Plein écran">⛶</button>
     <button id="bReco" title="Reconnecter">↻</button>
+    <button id="bPair" title="Scanner une autre caméra">🔗</button>
     <button id="bForget" title="Oublier cette caméra">✕</button>
     <button id="bMode" title="Changer de mode">⇄</button>
   </div>
+</div>
+
+<!-- ===== Lecteur de QR code ===== -->
+<div id="scan" class="hidden">
+  <video id="scanVideo" autoplay muted playsinline></video>
+  <div id="scanFrame"></div>
+  <div id="scanMsg">Visez le QR code affiché sur le vieux téléphone</div>
+  <button class="sec" id="scanCancel">Annuler</button>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 const $ = s => document.querySelector(s);
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -157,6 +173,84 @@ function parseCreds(str) {
   const id = p.get('id'), k = p.get('k');
   return id && k ? { id, k } : null;
 }
+/* ---------- Lecteur de QR code ----------
+   Lecteur intégré du navigateur (Chrome Android, macOS) sinon bibliothèque jsQR chargée à la demande. */
+let jsqrLoading = null;
+function loadJsQR() {
+  if (window.jsQR) return Promise.resolve();
+  if (!jsqrLoading) jsqrLoading = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+    s.onload = res;
+    s.onerror = () => { jsqrLoading = null; rej(new Error('Lecteur QR indisponible (connexion ?)')); };
+    document.head.appendChild(s);
+  });
+  return jsqrLoading;
+}
+async function scanQR() {
+  let detector = null;
+  if ('BarcodeDetector' in window) {
+    try { if ((await BarcodeDetector.getSupportedFormats()).includes('qr_code')) detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) {}
+  }
+  if (!detector) await loadJsQR();
+  const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+  const ov = $('#scan'), v = $('#scanVideo');
+  $('#scanMsg').textContent = 'Visez le QR code affiché sur le vieux téléphone';
+  v.srcObject = stream;
+  ov.classList.remove('hidden');
+  v.play().catch(() => {});
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  return new Promise(resolve => {
+    let done = false;
+    const finish = val => {
+      if (done) return;
+      done = true;
+      stream.getTracks().forEach(t => t.stop());
+      v.srcObject = null;
+      ov.classList.add('hidden');
+      $('#scanCancel').onclick = null;
+      resolve(val);
+    };
+    $('#scanCancel').onclick = () => finish(null);
+    const tick = async () => {
+      if (done) return;
+      try {
+        if (v.readyState >= 2 && v.videoWidth) {
+          let txt = null;
+          if (detector) {
+            const r = await detector.detect(v);
+            if (r.length) txt = r[0].rawValue;
+          } else {
+            const w = Math.min(640, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth);
+            canvas.width = w; canvas.height = h;
+            ctx.drawImage(v, 0, 0, w, h);
+            const r = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+            if (r) txt = r.data;
+          }
+          if (txt) {
+            if (parseCreds(txt)) { if (navigator.vibrate) navigator.vibrate(80); return finish(txt); }
+            $('#scanMsg').textContent = 'Ce QR code n’est pas un lien CamVeille';
+          }
+        }
+      } catch (e) {}
+      setTimeout(tick, 250);
+    };
+    tick();
+  });
+}
+/* Scanne, enregistre la caméra et recharge en mode visionnage. */
+async function scanAndPair() {
+  let txt;
+  try { txt = await scanQR(); }
+  catch (e) { alert('Impossible de lancer le scan : ' + e.message + '\nUtilisez le lien à coller à la place.'); return false; }
+  if (!txt) return false;
+  LS.set('cv.cam', JSON.stringify(parseCreds(txt)));
+  LS.set('cv.mode', 'view');
+  location.reload();
+  return true;
+}
+
 function show(id) { ['#choose', '#cam', '#vSetup', '#vApp'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
 function setMode(m) { if (m) LS.set('cv.mode', m); else LS.del('cv.mode'); location.reload(); }
 
@@ -423,6 +517,7 @@ function initCamera() {
    ===================================================================== */
 function initViewer(cam) {
   $('#vSetupSwitch').addEventListener('click', () => setMode(null));
+  $('#vScanBtn').addEventListener('click', scanAndPair);
   $('#vLinkBtn').addEventListener('click', () => {
     const c = parseCreds($('#vLinkInput').value.trim());
     if (!c) { alert('Lien invalide.'); return; }
@@ -581,6 +676,10 @@ function initViewer(cam) {
     else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen(); // iPhone
   });
   $('#bReco').addEventListener('click', () => { denied = false; if (peer) { peer.destroy(); peer = null; } connect(); });
+  $('#bPair').addEventListener('click', async () => {
+    if (recorder) { if (!confirm('Un enregistrement est en cours. L’arrêter pour scanner une autre caméra ?')) return; stopRec(); }
+    await scanAndPair(); // si annulé, on reste sur la caméra actuelle
+  });
   $('#bForget').addEventListener('click', () => {
     if (!confirm('Oublier cette caméra ? Il faudra rescanner le QR code.')) return;
     LS.del('cv.cam'); if (peer) peer.destroy(); location.reload();

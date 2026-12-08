@@ -1,4 +1,4 @@
-# CamVeille 0.2.0
+# CamVeille 0.2.1
 
 Vieux téléphone Android → webcam discrète, visible depuis une page web (téléphone ou PC), sans serveur personnel.
 
@@ -22,6 +22,7 @@ Vidéo en pair-à-pair WebRTC, chiffrée de bout en bout. Le relais public PeerJ
 - Épinglage d'écran.
 
 ## Journal des versions
+- **0.2.1** : lecteur de QR code intégré au mode visionnage (« 📷 Scanner le QR code », y compris avec la webcam d'un PC) ; bouton 🔗 pour scanner une autre caméra depuis le lecteur.
 - **0.2.0** : une seule page avec choix du mode (caméra / visionnage). `camera.html` redirige vers le mode caméra (identifiant et clé conservés, appairages existants toujours valides). Plein écran sur iPhone.
 - **0.1.0** : première version (deux pages séparées).
 
