@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111111">
-<title>CamVeille 0.2.2</title>
+<title>CamVeille 0.3.1</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -56,6 +56,36 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
 #scanFrame{position:relative;width:min(70vw,70vh);aspect-ratio:1;border:3px solid rgba(255,255,255,.85);border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
 #scanMsg{position:relative;margin-top:18px;padding:6px 12px;border-radius:10px;background:rgba(0,0,0,.6);text-align:center}
 #scan button{position:relative;margin-top:14px}
+/* ---- Panneaux (réglages, médias) ---- */
+.panel{position:fixed;inset:0;z-index:15;background:#111;overflow:auto}
+.panel header{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:10px 12px;background:#18181b;z-index:1}
+.panel header h2{flex:1;font-size:1.1rem;margin:0}
+.panel .body{max-width:640px;margin:0 auto;padding:12px}
+.card h3{margin:0 0 6px;font-size:1rem}
+.fld{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
+.fld label{margin:0;color:#ccc;font-size:.9rem}
+.fld input[type=number]{width:90px}
+.fld input[type=time]{width:120px}
+.fld input[type=checkbox]{width:22px;height:22px;flex-shrink:0}
+.fld input[type=range]{width:160px;padding:0}
+.zone{position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:8px;overflow:hidden;touch-action:none;user-select:none;margin-top:6px}
+.zone img{width:100%;height:100%;object-fit:fill;display:block;opacity:.85;pointer-events:none}
+.zone .rect{position:absolute;border:2px solid #3c3;background:rgba(60,200,60,.15);pointer-events:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.item{background:#1c1c1f;border-radius:10px;overflow:hidden}
+.item .th{aspect-ratio:4/3;background:#000 center/cover no-repeat;position:relative;cursor:pointer}
+.item .badge{position:absolute;left:6px;top:6px;font-size:.72rem;background:rgba(0,0,0,.65);padding:2px 6px;border-radius:8px}
+.item .meta{font-size:.78rem;padding:6px 8px;color:#bbb}
+.item .acts{display:flex;gap:4px;padding:0 6px 6px}
+.item .acts button{flex:1;padding:6px;font-size:.95rem;background:#2a2a2e}
+#mView{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.96);display:flex;flex-direction:column}
+#mView .top{display:flex;gap:8px;align-items:center;padding:10px}
+#vwTitle{flex:1;font-size:.9rem;color:#bbb}
+#vwContent{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:8px}
+#vwContent img,#vwContent video{max-width:100%;max-height:100%}
+.prog{height:6px;background:#333;border-radius:3px;overflow:hidden;width:240px;margin:10px auto 0}
+.prog div{height:100%;background:#2f6fed;width:0}
+#cProc{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
 #toast{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);padding:8px 14px;border-radius:10px;font-size:.9rem;display:none;max-width:90%;text-align:center}
 </style>
 </head>
@@ -64,8 +94,8 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
 <!-- ===== Choix du mode ===== -->
 <div id="choose" class="page hidden">
   <h1>CamVeille <small id="ver1"></small></h1>
-  <button class="choice" data-mode="cam">📹 Cet appareil est la caméra<span>Le vieux téléphone qui filme</span></button>
-  <button class="choice sec" data-mode="view">👁 Regarder une caméra<span>Téléphone ou PC : direct, enregistrement, photo</span></button>
+  <button class="choice" data-mode="cam">📹 Cet appareil est la caméra<span>Le vieux téléphone qui filme, enregistre et détecte les mouvements</span></button>
+  <button class="choice sec" data-mode="view">👁 Regarder une caméra<span>Téléphone ou PC : direct, enregistrement, médias, réglages</span></button>
   <div class="small">Le choix est mémorisé sur cet appareil. Il peut être changé à tout moment.</div>
 </div>
 
@@ -85,7 +115,12 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
   <div id="cRunning" class="hidden">
     <video id="cPreview" autoplay muted playsinline></video>
     <div id="cStatus">—</div>
+    <div class="small" id="cWatch" style="margin-bottom:8px"></div>
     <button id="cStealthBtn" class="big">🌑 Mode discret (écran noir)</button>
+    <div class="row">
+      <button class="sec" id="cMediaBtn" style="flex:1">🗂 Médias</button>
+      <button class="sec" id="cCfgBtn" style="flex:1">⚙ Surveillance</button>
+    </div>
     <div class="card" style="margin-top:12px">
       <div>Pour regarder depuis un autre appareil, <b>une seule fois</b> : scannez ce QR code, ou envoyez-vous le lien (bouton « Partager ») et ouvrez-le sur le PC.</div>
       <img id="cQr" alt="QR code d'appairage">
@@ -139,12 +174,89 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
     <button id="bSound" title="Son" class="hidden">🔇</button>
     <button id="bFull" title="Plein écran">⛶</button>
     <button id="bRot" title="Pivoter l'image (portrait / paysage)">⟳</button>
-    <button id="bReco" title="Reconnecter">🔌</button>
-    <button id="bPair" title="Scanner une autre caméra">🔗</button>
-    <button id="bForget" title="Oublier cette caméra">✕</button>
-    <button id="bMode" title="Changer de mode">⇄</button>
+    <button id="bMedia" title="Médias enregistrés sur le vieux téléphone">🗂</button>
+    <button id="bCfg" title="Réglages">⚙</button>
   </div>
 </div>
+
+<!-- ===== Panneau réglages (partagé caméra / visionnage) ===== -->
+<div id="pSettings" class="panel hidden">
+  <header><button class="sec" data-close>←</button><h2>Réglages</h2></header>
+  <div class="body">
+    <div id="sForm"></div>
+    <div id="devSection" class="card hidden">
+      <h3>Cet appareil</h3>
+      <div class="row">
+        <button class="sec" id="bReco">🔌 Reconnecter</button>
+        <button class="sec" id="bPair">🔗 Scanner une autre caméra</button>
+        <button class="danger" id="bForget">✕ Oublier la caméra</button>
+        <button class="sec" id="bMode">⇄ Changer de mode</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<template id="tplSettings">
+  <div class="card">
+    <h3>🏃 Détection de mouvement</h3>
+    <div class="fld"><label>Activée</label><input type="checkbox" data-k="motion.on"></div>
+    <div class="fld"><label>Sensibilité (1 à 10)</label><input type="range" min="1" max="10" step="1" data-k="motion.sens"></div>
+    <div class="fld"><label>Prendre une photo</label><input type="checkbox" data-k="motion.photo"></div>
+    <div class="fld"><label>Enregistrer un clip</label><input type="checkbox" data-k="motion.clip"></div>
+    <div class="fld"><label>Durée du clip (s, prolongée tant que ça bouge)</label><input type="number" min="5" max="300" data-k="motion.clipSec"></div>
+    <div class="fld"><label>Pause entre deux déclenchements (s)</label><input type="number" min="0" max="3600" data-k="motion.cooldown"></div>
+    <label>Zone surveillée : tracez un rectangle sur l'image</label>
+    <div class="zone"><img alt=""><div class="rect"></div></div>
+    <div class="row"><button class="sec" data-act="zoneAll">Toute l'image</button><button class="sec" data-act="zoneSnap">Rafraîchir l'image</button></div>
+  </div>
+  <div class="card">
+    <h3>⏱ Programmation</h3>
+    <div class="fld"><label>Activée</label><input type="checkbox" data-k="sched.on"></div>
+    <div class="fld"><label>Une photo toutes les (min, 0 = jamais)</label><input type="number" min="0" max="1440" data-k="sched.photoMin"></div>
+    <div class="fld"><label>Un clip toutes les (min, 0 = jamais)</label><input type="number" min="0" max="1440" data-k="sched.clipMin"></div>
+    <div class="fld"><label>Durée du clip (s)</label><input type="number" min="5" max="300" data-k="sched.clipSec"></div>
+  </div>
+  <div class="card">
+    <h3>🕙 Plage horaire</h3>
+    <div class="small">Si activée, la détection et la programmation ne fonctionnent que pendant cette plage.</div>
+    <div class="fld"><label>Activée</label><input type="checkbox" data-k="hours.on"></div>
+    <div class="fld"><label>De</label><input type="time" data-k="hours.from"></div>
+    <div class="fld"><label>À</label><input type="time" data-k="hours.to"></div>
+  </div>
+  <div class="card">
+    <h3>💾 Stockage sur le vieux téléphone</h3>
+    <div class="small" data-usage></div>
+    <div class="fld"><label>Taille maximale (Mo, 0 = sans limite)</label><input type="number" min="0" max="100000" data-k="storage.maxMB"></div>
+    <div class="fld"><label>Conserver (jours, 0 = sans limite)</label><input type="number" min="0" max="3650" data-k="storage.days"></div>
+    <div class="small">Au-delà, les médias les plus anciens sont supprimés automatiquement.</div>
+  </div>
+  <button class="big" data-act="save">Enregistrer les réglages</button>
+</template>
+
+<!-- ===== Panneau médias ===== -->
+<div id="pMedia" class="panel hidden">
+  <header><button class="sec" data-close>←</button><h2>Médias du vieux téléphone</h2><button class="sec" id="mRefresh">↻</button></header>
+  <div class="body">
+    <div class="small" id="mUsage"></div>
+    <div class="row">
+      <button class="sec" id="mPhoto">📸 Prendre une photo</button>
+      <button class="sec" id="mClip">🎬 Lancer un clip</button>
+    </div>
+    <div class="grid" id="mGrid"></div>
+    <div class="row"><button class="sec hidden" id="mMore">Afficher plus</button></div>
+  </div>
+</div>
+<div id="mView" class="hidden">
+  <div class="top">
+    <button class="sec" id="vwClose">←</button>
+    <span id="vwTitle"></span>
+    <button class="sec" id="vwDl" title="Télécharger">⬇</button>
+    <button class="danger" id="vwDel" title="Supprimer">🗑</button>
+  </div>
+  <div id="vwContent"></div>
+</div>
+
+<video id="cProc" autoplay muted playsinline></video>
 
 <!-- ===== Lecteur de QR code ===== -->
 <div id="scan" class="hidden">
@@ -158,7 +270,7 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION = '0.2.2';
+const VERSION = '0.3.1';
 const $ = s => document.querySelector(s);
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -252,6 +364,200 @@ async function scanAndPair() {
   return true;
 }
 
+/* ---------- Utilitaires communs ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const p2 = n => String(n).padStart(2, '0');
+const stamp = (d = new Date()) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}_${p2(d.getHours())}-${p2(d.getMinutes())}-${p2(d.getSeconds())}`;
+const fmtSize = b => b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' Go' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' Mo' : Math.max(1, Math.round(b / 1024)) + ' Ko';
+const fmtDate = ts => new Date(ts).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+function pickMime() {
+  const list = ['video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  return list.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+}
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+// Nom des médias : 2026-12-08_23-15-02_mvt.jpg  (man = manuel, prog = programmé, mvt = mouvement)
+const MEDIA_RE = /^(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2})_(man|prog|mvt)\.(jpg|webm|mp4)$/;
+function parseMediaName(name) {
+  const m = MEDIA_RE.exec(name);
+  if (!m) return null;
+  return { ts: new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime(), trig: m[7], kind: m[8] === 'jpg' ? 'photo' : 'video' };
+}
+const mimeOf = name => name.endsWith('.jpg') ? 'image/jpeg' : name.endsWith('.mp4') ? 'video/mp4' : 'video/webm';
+const usageText = u => u ? `${u.count} média${u.count > 1 ? 's' : ''} · ${fmtSize(u.bytes)}` + (u.free != null ? ` · ${fmtSize(u.free)} disponibles` : '') : '';
+
+// Rotation d'un point normalisé (0..1) : fwd = image caméra → image affichée, inv = l'inverse
+const ROT = {
+  fwd: (r, x, y) => r === 90 ? [1 - y, x] : r === 180 ? [1 - x, 1 - y] : r === 270 ? [y, 1 - x] : [x, y],
+  inv: (r, u, v) => r === 90 ? [v, 1 - u] : r === 180 ? [1 - u, 1 - v] : r === 270 ? [1 - v, u] : [u, v]
+};
+function mapRect(z, f, r) {
+  const [ax, ay] = f(r, z.x, z.y), [bx, by] = f(r, z.x + z.w, z.y + z.h);
+  return { x: Math.min(ax, bx), y: Math.min(ay, by), w: Math.abs(bx - ax), h: Math.abs(by - ay) };
+}
+
+/* ---------- Panneaux partagés ----------
+   « backend » est fourni par le mode actif : accès local (caméra) ou à distance (visionnage). */
+let backend = null;
+document.querySelectorAll('.panel [data-close]').forEach(b => b.addEventListener('click', () => b.closest('.panel').classList.add('hidden')));
+const getPath = (o, p) => p.split('.').reduce((a, k) => a && a[k], o);
+const setPath = (o, p, v) => { const ks = p.split('.'), last = ks.pop(); ks.reduce((a, k) => a[k], o)[last] = v; };
+
+// snapFn() → URL d'image (déjà pivotée de « rot ») pour tracer la zone
+async function openSettings(snapFn, rot = 0) {
+  $('#pSettings').classList.remove('hidden');
+  const box = $('#sForm');
+  box.innerHTML = '<div class="card">Chargement des réglages du vieux téléphone…</div>';
+  let res;
+  try { res = await backend.getCfg(); }
+  catch (e) { box.innerHTML = '<div class="card">Réglages indisponibles : ' + esc(e.message) + '</div>'; return; }
+  const cfg = JSON.parse(JSON.stringify(res.cfg));
+  box.innerHTML = '';
+  box.appendChild($('#tplSettings').content.cloneNode(true));
+  box.querySelectorAll('[data-k]').forEach(el => {
+    const v = getPath(cfg, el.dataset.k);
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
+  });
+  box.querySelector('[data-usage]').textContent = usageText(res.usage);
+
+  // Éditeur de zone (affichée dans le sens de l'image, stockée dans le sens de la caméra)
+  const zone = box.querySelector('.zone'), img = zone.querySelector('img'), rect = zone.querySelector('.rect');
+  let dz = mapRect(cfg.motion.zone, ROT.fwd, rot);
+  const drawRect = () => Object.assign(rect.style, { left: dz.x * 100 + '%', top: dz.y * 100 + '%', width: dz.w * 100 + '%', height: dz.h * 100 + '%' });
+  const commit = () => { cfg.motion.zone = mapRect(dz, ROT.inv, rot); drawRect(); };
+  drawRect();
+  const loadSnap = async () => {
+    try {
+      const u = await snapFn();
+      if (!u) return;
+      img.onload = () => { if (img.naturalWidth) zone.style.aspectRatio = img.naturalWidth + '/' + img.naturalHeight; };
+      img.src = u;
+    } catch (e) {}
+  };
+  loadSnap();
+  let start = null;
+  const pt = e => { const r = zone.getBoundingClientRect(); return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }; };
+  zone.onpointerdown = e => { start = pt(e); zone.setPointerCapture(e.pointerId); };
+  zone.onpointermove = e => { if (!start) return; const p = pt(e); dz = { x: Math.min(start.x, p.x), y: Math.min(start.y, p.y), w: Math.abs(p.x - start.x), h: Math.abs(p.y - start.y) }; drawRect(); };
+  zone.onpointerup = () => { start = null; if (dz.w < 0.05 || dz.h < 0.05) dz = { x: 0, y: 0, w: 1, h: 1 }; commit(); };
+  box.querySelector('[data-act=zoneAll]').onclick = () => { dz = { x: 0, y: 0, w: 1, h: 1 }; commit(); };
+  box.querySelector('[data-act=zoneSnap]').onclick = loadSnap;
+
+  box.querySelector('[data-act=save]').onclick = async ev => {
+    box.querySelectorAll('[data-k]').forEach(el => {
+      const v = el.type === 'checkbox' ? el.checked : (el.type === 'number' || el.type === 'range') ? (Number(el.value) || 0) : el.value;
+      setPath(cfg, el.dataset.k, v);
+    });
+    const b = ev.target;
+    b.disabled = true;
+    try {
+      const r = await backend.setCfg(cfg);
+      box.querySelector('[data-usage]').textContent = usageText(r.usage);
+      b.textContent = 'Enregistré ✓';
+      setTimeout(() => { b.textContent = 'Enregistrer les réglages'; }, 2000);
+    } catch (e) { alert('Échec : ' + e.message); }
+    b.disabled = false;
+  };
+}
+
+/* --- Galerie --- */
+const TRIG = { man: '✋ manuel', prog: '⏱ programmé', mvt: '🏃 mouvement' };
+let mItems = [], mShown = 0, mThumbUrls = [], mGen = 0;
+async function openMedia() { $('#pMedia').classList.remove('hidden'); await refreshMedia(); }
+async function refreshMedia() {
+  if ($('#pMedia').classList.contains('hidden')) return;
+  const gen = ++mGen, g = $('#mGrid');
+  g.innerHTML = '<div class="small">Chargement…</div>';
+  let res;
+  try { res = await backend.list(); }
+  catch (e) { if (gen === mGen) g.innerHTML = '<div class="small">Liste indisponible : ' + esc(e.message) + '</div>'; return; }
+  if (gen !== mGen) return;
+  mItems = res.items;
+  $('#mUsage').textContent = usageText(res.usage);
+  mThumbUrls.forEach(u => URL.revokeObjectURL(u)); mThumbUrls = [];
+  g.innerHTML = mItems.length ? '' : '<div class="small">Aucun média enregistré.</div>';
+  mShown = 0;
+  showMoreMedia();
+}
+function showMoreMedia() {
+  const gen = mGen, g = $('#mGrid'), next = mItems.slice(mShown, mShown + 30), thumbs = [];
+  mShown += next.length;
+  next.forEach(it => {
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = `<div class="th"><span class="badge">${it.kind === 'photo' ? '📷' : '🎬'} ${TRIG[it.trig] || ''}</span></div>
+      <div class="meta">${fmtDate(it.ts)} · ${fmtSize(it.size)}</div>
+      <div class="acts"><button data-a="view" title="Voir">▶</button><button data-a="dl" title="Télécharger">⬇</button><button data-a="del" title="Supprimer">🗑</button></div>`;
+    el.querySelector('.th').onclick = el.querySelector('[data-a=view]').onclick = () => viewMedia(it, false);
+    el.querySelector('[data-a=dl]').onclick = () => viewMedia(it, true);
+    el.querySelector('[data-a=del]').onclick = () => delMedia(it);
+    it.el = el;
+    g.appendChild(el);
+    thumbs.push(it);
+  });
+  $('#mMore').classList.toggle('hidden', mShown >= mItems.length);
+  (async () => { // miniatures une par une pour ne pas saturer la connexion
+    for (const it of thumbs) {
+      if (gen !== mGen) return;
+      try {
+        const b = await backend.thumb(it.name);
+        if (b && gen === mGen) { const u = URL.createObjectURL(b); mThumbUrls.push(u); it.el.querySelector('.th').style.backgroundImage = `url(${u})`; }
+      } catch (e) {}
+    }
+  })();
+}
+async function delMedia(it) {
+  if (!confirm('Supprimer ce média du vieux téléphone ?')) return false;
+  try { await backend.del(it.name); }
+  catch (e) { alert('Échec : ' + e.message); return false; }
+  if (it.el) it.el.remove();
+  mItems = mItems.filter(x => x !== it);
+  return true;
+}
+let vw = { it: null, blob: null, url: null };
+function closeView() {
+  $('#mView').classList.add('hidden');
+  $('#vwContent').innerHTML = '';
+  if (vw.url) URL.revokeObjectURL(vw.url);
+  vw = { it: null, blob: null, url: null };
+}
+async function viewMedia(it, dl) {
+  closeView();
+  vw.it = it;
+  $('#mView').classList.remove('hidden');
+  $('#vwTitle').textContent = `${it.kind === 'photo' ? '📷' : '🎬'} ${fmtDate(it.ts)} · ${fmtSize(it.size)}`;
+  $('#vwContent').innerHTML = '<div style="text-align:center">Transfert… <span id="vwPct">0 %</span><div class="prog"><div id="vwBar"></div></div></div>';
+  let blob;
+  try {
+    blob = await backend.get(it.name, got => {
+      if (vw.it !== it) return;
+      const p = Math.min(100, Math.round(got / it.size * 100));
+      $('#vwPct').textContent = p + ' %'; $('#vwBar').style.width = p + '%';
+    });
+  } catch (e) { if (vw.it === it) $('#vwContent').textContent = 'Erreur : ' + e.message; return; }
+  if (vw.it !== it) return;
+  vw.blob = blob;
+  vw.url = URL.createObjectURL(blob);
+  $('#vwContent').innerHTML = it.kind === 'photo' ? `<img src="${vw.url}" alt="">` : `<video src="${vw.url}" controls autoplay playsinline></video>`;
+  if (dl) download(blob, 'camveille_' + it.name);
+}
+$('#vwClose').addEventListener('click', closeView);
+$('#vwDl').addEventListener('click', () => { if (vw.blob) download(vw.blob, 'camveille_' + vw.it.name); });
+$('#vwDel').addEventListener('click', async () => { if (vw.it && await delMedia(vw.it)) closeView(); });
+$('#mRefresh').addEventListener('click', refreshMedia);
+$('#mMore').addEventListener('click', showMoreMedia);
+$('#mPhoto').addEventListener('click', async () => {
+  try { await backend.capture('photo'); setTimeout(refreshMedia, 800); } catch (e) { alert('Échec : ' + e.message); }
+});
+$('#mClip').addEventListener('click', async () => {
+  try { await backend.capture('clip'); alert('Clip lancé sur le vieux téléphone. Il apparaîtra dans la liste une fois terminé.'); } catch (e) { alert('Échec : ' + e.message); }
+});
+
 function show(id) { ['#choose', '#cam', '#vSetup', '#vApp'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
 function setMode(m) { if (m) LS.set('cv.mode', m); else LS.del('cv.mode'); location.reload(); }
 
@@ -268,6 +574,271 @@ function initCamera() {
   const RES = { '480': [640, 480], '720': [1280, 720], '1080': [1920, 1080] };
   let stream = null, peer = null, wakeLock = null, torchOn = false, started = false, stealth = false;
   const viewers = new Map(); // peerId -> { conn, call }
+  const proc = $('#cProc'); // vidéo invisible servant aux photos et à la détection (même en mode discret)
+
+  /* --- Réglages de surveillance --- */
+  const CFG_DEF = {
+    storage: { maxMB: 2000, days: 7 },
+    hours: { on: false, from: '22:00', to: '07:00' },
+    sched: { on: false, photoMin: 0, clipMin: 0, clipSec: 30 },
+    motion: { on: false, sens: 5, photo: true, clip: true, clipSec: 20, cooldown: 30, zone: { x: 0, y: 0, w: 1, h: 1 } }
+  };
+  const clamp = (v, a, b, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d; };
+  function mergeCfg(src) {
+    const c = JSON.parse(JSON.stringify(CFG_DEF));
+    for (const s in c) if (src && typeof src[s] === 'object') Object.assign(c[s], src[s]);
+    c.storage.maxMB = clamp(c.storage.maxMB, 0, 100000, 2000);
+    c.storage.days = clamp(c.storage.days, 0, 3650, 7);
+    c.sched.photoMin = clamp(c.sched.photoMin, 0, 1440, 0);
+    c.sched.clipMin = clamp(c.sched.clipMin, 0, 1440, 0);
+    c.sched.clipSec = clamp(c.sched.clipSec, 5, 300, 30);
+    c.motion.sens = clamp(c.motion.sens, 1, 10, 5);
+    c.motion.clipSec = clamp(c.motion.clipSec, 5, 300, 20);
+    c.motion.cooldown = clamp(c.motion.cooldown, 0, 3600, 30);
+    const z = c.motion.zone || {};
+    c.motion.zone = { x: clamp(z.x, 0, 1, 0), y: clamp(z.y, 0, 1, 0), w: clamp(z.w, 0.05, 1, 1), h: clamp(z.h, 0.05, 1, 1) };
+    if (c.motion.zone.x + c.motion.zone.w > 1) c.motion.zone.w = 1 - c.motion.zone.x;
+    if (c.motion.zone.y + c.motion.zone.h > 1) c.motion.zone.h = 1 - c.motion.zone.y;
+    for (const k of ['from', 'to']) if (!/^\d{2}:\d{2}$/.test(c.hours[k])) c.hours[k] = CFG_DEF.hours[k];
+    return c;
+  }
+  let cfg = CFG_DEF;
+  try { cfg = mergeCfg(JSON.parse(LS.get('cv.cfg') || '{}')); } catch (e) { cfg = mergeCfg({}); }
+  function applyCfg(c) {
+    cfg = mergeCfg(c);
+    LS.set('cv.cfg', JSON.stringify(cfg));
+    prevFrame = null;
+    updateWatch();
+    Store.cleanup(cfg.storage).catch(() => {});
+  }
+  function inHours() {
+    if (!cfg.hours.on) return true;
+    const d = new Date(), now = d.getHours() * 60 + d.getMinutes();
+    const [fh, fm] = cfg.hours.from.split(':').map(Number), [th, tm] = cfg.hours.to.split(':').map(Number);
+    const f = fh * 60 + fm, t = th * 60 + tm;
+    return f <= t ? (now >= f && now < t) : (now >= f || now < t); // plage qui passe minuit
+  }
+  function updateWatch() {
+    const m = cfg.motion.on ? 'oui' : 'non', s = cfg.sched.on ? 'oui' : 'non';
+    const h = cfg.hours.on ? ` · ${cfg.hours.from}–${cfg.hours.to}${inHours() ? '' : ' (hors plage)'}` : '';
+    $('#cWatch').textContent = `Surveillance : 🏃 mouvement ${m} · ⏱ programmation ${s}${h}${clip ? ' · 🎬 clip en cours' : ''}`;
+  }
+
+  /* --- Stockage (espace privé du navigateur, OPFS) --- */
+  const Store = {
+    dir: null,
+    async init() {
+      if (this.dir) return this.dir;
+      if (!navigator.storage || !navigator.storage.getDirectory) throw new Error('stockage non disponible dans ce navigateur');
+      const root = await navigator.storage.getDirectory();
+      this.dir = await root.getDirectoryHandle('media', { create: true });
+      try { if (navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
+      return this.dir;
+    },
+    async save(name, blob) {
+      const d = await this.init();
+      const w = await (await d.getFileHandle(name, { create: true })).createWritable();
+      await w.write(blob); await w.close();
+    },
+    async list() {
+      const d = await this.init(), items = [];
+      for await (const [name, h] of d.entries()) {
+        if (h.kind !== 'file') continue;
+        const m = parseMediaName(name);
+        if (!m) continue;
+        const size = (await h.getFile()).size;
+        if (!size) { if (!(clip && clip.name === name)) this.del(name).catch(() => {}); continue; } // clip interrompu (page fermée)
+        items.push(Object.assign({ name, size }, m));
+      }
+      return items.sort((a, b) => b.ts - a.ts || (a.name < b.name ? 1 : -1));
+    },
+    async file(name) { return (await (await this.init()).getFileHandle(name)).getFile(); },
+    async thumb(name) { try { return await this.file(name + '.thumb.jpg'); } catch (e) { return null; } },
+    async del(name) {
+      if (!parseMediaName(name)) throw new Error('nom invalide');
+      const d = await this.init();
+      for (const n of [name, name + '.thumb.jpg']) { try { await d.removeEntry(n); } catch (e) {} }
+    },
+    async cleanup(s) {
+      const items = await this.list(), now = Date.now();
+      let total = items.reduce((a, i) => a + i.size, 0);
+      for (const it of items.slice().reverse()) { // du plus ancien au plus récent
+        if (clip && it.name === clip.name) continue;
+        const old = s.days > 0 && now - it.ts > s.days * 86400000;
+        const over = s.maxMB > 0 && total > s.maxMB * 1048576;
+        if (!old && !over) break;
+        await this.del(it.name); total -= it.size;
+      }
+    }
+  };
+  async function listMedia() { return (await Store.list()).filter(i => !(clip && i.name === clip.name)); }
+  async function usage(items) {
+    items = items || await listMedia();
+    const u = { count: items.length, bytes: items.reduce((a, i) => a + i.size, 0), free: null };
+    try { const e = await navigator.storage.estimate(); if (e.quota) u.free = Math.max(0, e.quota - e.usage); } catch (e) {}
+    return u;
+  }
+  function mediaName(trig, ext) {
+    const d = new Date();
+    if (d.getTime() - lastNameT < 1000 && lastNameExt === ext) d.setTime(lastNameT + 1000); // évite deux noms identiques dans la même seconde
+    lastNameT = d.getTime(); lastNameExt = ext;
+    return `${stamp(d)}_${trig}.${ext}`;
+  }
+  let lastNameT = 0, lastNameExt = '';
+
+  /* --- Captures --- */
+  function frameCanvas(maxW) {
+    const vw = proc.videoWidth, vh = proc.videoHeight;
+    if (!vw) return null;
+    const w = maxW ? Math.min(maxW, vw) : vw, h = Math.round(vh * w / vw);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.getContext('2d').drawImage(proc, 0, 0, w, h);
+    return c;
+  }
+  const jpeg = (c, q) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
+  async function saveThumb(name) { const c = frameCanvas(240); if (c) await Store.save(name + '.thumb.jpg', await jpeg(c, 0.7)); }
+  function afterSave(name) {
+    Store.cleanup(cfg.storage).catch(() => {});
+    broadcast({ type: 'event', kind: 'media', name });
+    refreshMedia();
+  }
+  async function savePhoto(trig) {
+    const c = frameCanvas();
+    if (!c) throw new Error('caméra non prête');
+    const name = mediaName(trig, 'jpg');
+    await Store.save(name, await jpeg(c, 0.9));
+    await saveThumb(name);
+    afterSave(name);
+  }
+  const MAX_CLIP = 300000; // 5 min maximum par clip
+  let clip = null; // clip en cours : { rec, name, start, end, ... }
+  async function startClip(trig, sec) {
+    const now = Date.now();
+    if (clip) { clip.end = Math.min(Math.max(clip.end, now + sec * 1000), clip.start + MAX_CLIP); return; } // on prolonge
+    if (!stream || !window.MediaRecorder) return;
+    const mime = pickMime(), ext = mime.includes('mp4') ? 'mp4' : 'webm';
+    const name = mediaName(trig, ext);
+    let rec;
+    try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 1500000 } : undefined); }
+    catch (e) { console.warn(e); return; }
+    const c = { rec, name, start: now, end: now + sec * 1000, chain: Promise.resolve(), writable: null, bytes: 0, timer: null };
+    clip = c;
+    try {
+      await saveThumb(name);
+      c.writable = await (await (await Store.init()).getFileHandle(name, { create: true })).createWritable();
+    } catch (e) { console.warn(e); if (clip === c) clip = null; Store.del(name).catch(() => {}); updateWatch(); return; }
+    // Écriture au fil de l'eau : rien ne s'accumule en mémoire
+    rec.ondataavailable = e => { if (e.data && e.data.size) { c.bytes += e.data.size; c.chain = c.chain.then(() => c.writable.write(e.data)).catch(() => {}); } };
+    rec.onstop = () => {
+      clearInterval(c.timer);
+      c.chain = c.chain.then(() => c.writable.close()).catch(() => {}).then(async () => {
+        if (clip === c) clip = null;
+        updateWatch();
+        if (!c.bytes) await Store.del(name).catch(() => {});
+        else afterSave(name);
+      });
+    };
+    c.timer = setInterval(() => { if (Date.now() >= c.end && rec.state !== 'inactive') rec.stop(); }, 500);
+    rec.start(1000);
+    updateWatch();
+  }
+  function stopClip() { if (clip && clip.rec.state !== 'inactive') clip.rec.stop(); }
+  async function capture(what) {
+    if (!started) throw new Error('caméra non démarrée');
+    if (what === 'photo') await savePhoto('man');
+    else await startClip('man', cfg.sched.clipSec || 30);
+  }
+
+  /* --- Programmation --- */
+  let lastPhotoT = Date.now(), lastClipT = Date.now();
+  setInterval(() => {
+    if (!started) return;
+    updateWatch();
+    const s = cfg.sched, now = Date.now();
+    if (!s.on || !inHours()) { lastPhotoT = lastClipT = now; return; }
+    if (s.photoMin > 0 && now - lastPhotoT >= s.photoMin * 60000) { lastPhotoT = now; savePhoto('prog').catch(e => console.warn(e)); }
+    if (s.clipMin > 0 && now - lastClipT >= s.clipMin * 60000) { lastClipT = now; startClip('prog', s.clipSec); }
+  }, 5000);
+
+  /* --- Détection de mouvement ---
+     Toutes les 0,5 s : image réduite à 64×48 en niveaux de gris, comparée à la précédente dans la zone. */
+  const MW = 64, MH = 48;
+  const mCan = document.createElement('canvas'); mCan.width = MW; mCan.height = MH;
+  const mCtx = mCan.getContext('2d', { willReadFrequently: true });
+  let prevFrame = null, hits = 0, lastMotion = 0, warmUntil = 0;
+  setInterval(() => {
+    const m = cfg.motion;
+    if (!started || !m.on || !proc.videoWidth || !inHours()) { prevFrame = null; hits = 0; return; }
+    mCtx.drawImage(proc, 0, 0, MW, MH);
+    const d = mCtx.getImageData(0, 0, MW, MH).data, g = new Uint8Array(MW * MH);
+    for (let i = 0; i < g.length; i++) g[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29) >> 8;
+    if (prevFrame && Date.now() > warmUntil) {
+      const z = m.zone;
+      const x0 = Math.floor(z.x * MW), x1 = Math.ceil((z.x + z.w) * MW), y0 = Math.floor(z.y * MH), y1 = Math.ceil((z.y + z.h) * MH);
+      let changed = 0, n = 0;
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = y * MW + x; n++; if (Math.abs(g[i] - prevFrame[i]) > 25) changed++; }
+      const thr = 0.2 * Math.pow(0.66, m.sens - 1); // sensibilité 1 → 20 % de la zone, 10 → 0,5 %
+      hits = n && changed / n > thr ? hits + 1 : 0;
+      if (hits >= 2) onMotion(); // deux images de suite : évite les faux déclenchements
+    }
+    prevFrame = g;
+  }, 500);
+  function onMotion() {
+    const m = cfg.motion, now = Date.now();
+    if (clip && m.clip) clip.end = Math.min(Math.max(clip.end, now + m.clipSec * 1000), clip.start + MAX_CLIP); // ça bouge encore : on prolonge
+    if (now - lastMotion < m.cooldown * 1000) return;
+    lastMotion = now;
+    status('🏃 Mouvement détecté à ' + new Date().toLocaleTimeString('fr-FR'));
+    broadcast({ type: 'event', kind: 'motion', ts: now });
+    if (m.photo) savePhoto('mvt').catch(e => console.warn(e));
+    if (m.clip) startClip('mvt', m.clipSec);
+  }
+
+  /* --- Requêtes à distance (réglages, médias) --- */
+  async function sendFile(conn, rid, file) {
+    const CH = 48 * 1024, dc = conn.dataChannel;
+    for (let o = 0; o < file.size; o += CH) {
+      while ((dc && dc.bufferedAmount > 1048576) || conn.bufferSize > 16) { if (!conn.open) throw new Error('connexion perdue'); await sleep(40); }
+      if (!conn.open) throw new Error('connexion perdue');
+      conn.send({ type: 'chunk', rid, data: await file.slice(o, o + CH).arrayBuffer() });
+    }
+  }
+  async function handleReq(conn, msg) {
+    const { rid, op } = msg, args = msg.args || {};
+    const reply = (ok, data) => { try { conn.send({ type: 'res', rid, ok, data }); } catch (e) {} };
+    try {
+      let data = true;
+      if (op === 'cfg_get') data = { cfg, usage: await usage() };
+      else if (op === 'cfg_set') { applyCfg(args.cfg); data = { cfg, usage: await usage() }; }
+      else if (op === 'list') { const items = await listMedia(); data = { items, usage: await usage(items) }; }
+      else if (op === 'thumb') { const f = await Store.thumb(args.name); data = f ? { mime: 'image/jpeg', buf: await f.arrayBuffer() } : null; }
+      else if (op === 'get') {
+        if (!parseMediaName(args.name)) throw new Error('nom invalide');
+        const f = await Store.file(args.name);
+        await sendFile(conn, rid, f);
+        data = { mime: mimeOf(args.name), size: f.size };
+      }
+      else if (op === 'del') await Store.del(args.name);
+      else if (op === 'capture') await capture(args.what);
+      else throw new Error('opération inconnue');
+      reply(true, data);
+    } catch (e) { reply(false, String(e && e.message || e)); }
+  }
+
+  /* --- Accès local pour les panneaux de ce téléphone --- */
+  backend = {
+    getCfg: async () => ({ cfg, usage: await usage() }),
+    setCfg: async c => { applyCfg(c); return { cfg, usage: await usage() }; },
+    list: async () => { const items = await listMedia(); return { items, usage: await usage(items) }; },
+    thumb: n => Store.thumb(n),
+    get: n => Store.file(n),
+    del: n => Store.del(n),
+    capture: w => capture(w)
+  };
+  $('#cMediaBtn').addEventListener('click', openMedia);
+  $('#cCfgBtn').addEventListener('click', () => openSettings(async () => { const c = frameCanvas(480); return c ? c.toDataURL('image/jpeg', 0.7) : null; }));
+  Store.init().catch(e => { $('#cWatch').textContent = '⚠ Stockage indisponible : ' + e.message; });
 
   $('#cFacing').value = settings.facing;
   $('#cRes').value = settings.res;
@@ -291,10 +862,14 @@ function initCamera() {
     });
   }
   async function startCamera() {
+    stopClip(); // un clip ne survit pas au changement de caméra
     if (stream) stream.getTracks().forEach(t => t.stop()); // beaucoup de téléphones n'ouvrent pas deux caméras
     stream = await openStream();
     torchOn = false;
     if (!stealth) $('#cPreview').srcObject = stream;
+    proc.srcObject = stream;
+    proc.play().catch(() => {});
+    prevFrame = null; warmUntil = Date.now() + 3000; // laisse l'exposition se stabiliser
     const vt = stream.getVideoTracks()[0];
     if (vt) vt.addEventListener('ended', () => setTimeout(recoverCamera, 1000));
     for (const v of viewers.values()) replaceTracks(v.call);
@@ -397,6 +972,8 @@ function initCamera() {
         conn.send({ type: 'info', torch: torchOn, torchOk: ok });
       } else if (msg.type === 'recall') {
         callViewer(conn);
+      } else if (msg.type === 'req') {
+        handleReq(conn, msg);
       }
     } catch (e) { conn.send({ type: 'err', msg: String(e && e.message || e) }); }
   }
@@ -472,9 +1049,10 @@ function initCamera() {
     LS.set('cv.autostart', '1');
     $('#cRunning').classList.remove('hidden');
     $('#cStart').textContent = 'Caméra active';
-    renderQR();
+    try { renderQR(); } catch (e) { $('#cLink').textContent = 'QR code indisponible (connexion ?) : utilisez « Copier le lien ». ' + viewerUrl(); }
     startPeer();
     keepAwake();
+    updateWatch();
   }
   $('#cStart').addEventListener('click', start);
 
@@ -559,16 +1137,67 @@ function initViewer(cam) {
     else if (peer.disconnected) peer.reconnect();
   }
   function openConn() {
-    if (conn) { const old = conn; conn = null; try { old.close(); } catch (e) {} }
+    if (conn) { const old = conn; conn = null; failPending('connexion renouvelée'); try { old.close(); } catch (e) {} }
     const c = peer.connect(cam.id, { reliable: true });
     conn = c;
     c.on('open', () => c.send({ type: 'auth', k: cam.k }));
     c.on('data', onData);
-    c.on('close', () => { if (conn !== c) return; setStatus('Déconnecté', 'err'); scheduleRetry(); });
+    c.on('close', () => { if (conn !== c) return; failPending('connexion perdue'); setStatus('Déconnecté', 'err'); scheduleRetry(); });
     c.on('error', () => { if (conn === c) scheduleRetry(); });
   }
+  /* --- Requêtes vers le vieux téléphone (réglages, médias) --- */
+  const pending = new Map();
+  let ridSeq = 0;
+  function arm(p) { clearTimeout(p.t); p.t = setTimeout(() => { pending.delete(p.id); p.rej(new Error('pas de réponse du vieux téléphone')); }, 30000); }
+  function rpc(op, args, onChunk) {
+    return new Promise((res, rej) => {
+      if (!conn || !conn.open) return rej(new Error('non connecté à la caméra'));
+      const p = { id: ++ridSeq, op, res, rej, onChunk, chunks: [], got: 0, t: null };
+      pending.set(p.id, p);
+      arm(p);
+      conn.send({ type: 'req', rid: p.id, op, args: args || {} });
+    });
+  }
+  function failPending(reason) {
+    for (const p of pending.values()) { clearTimeout(p.t); p.rej(new Error(reason)); }
+    pending.clear();
+  }
+  const toBuf = d => d instanceof ArrayBuffer ? d : (d && d.buffer instanceof ArrayBuffer ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d);
+  backend = {
+    getCfg: () => rpc('cfg_get'),
+    setCfg: c => rpc('cfg_set', { cfg: c }),
+    list: () => rpc('list'),
+    thumb: async n => { const r = await rpc('thumb', { name: n }); return r ? new Blob([toBuf(r.buf)], { type: r.mime }) : null; },
+    get: (n, onP) => rpc('get', { name: n }, onP),
+    del: n => rpc('del', { name: n }),
+    capture: w => rpc('capture', { what: w })
+  };
+  let mediaRefreshT;
+  function onRpcMsg(msg) {
+    const p = pending.get(msg.rid);
+    if (!p) return;
+    if (msg.type === 'chunk') {
+      const b = toBuf(msg.data);
+      p.chunks.push(b); p.got += b.byteLength;
+      arm(p);
+      if (p.onChunk) p.onChunk(p.got);
+      return;
+    }
+    clearTimeout(p.t);
+    pending.delete(p.id);
+    if (!msg.ok) p.rej(new Error(msg.data || 'erreur'));
+    else if (p.op === 'get') p.res(new Blob(p.chunks, { type: msg.data.mime }));
+    else p.res(msg.data);
+  }
+
   function onData(msg) {
     if (!msg || typeof msg !== 'object') return;
+    if (msg.type === 'res' || msg.type === 'chunk') { onRpcMsg(msg); return; }
+    if (msg.type === 'event') {
+      if (msg.kind === 'motion') toast('🏃 Mouvement détecté ' + new Date(msg.ts).toLocaleTimeString('fr-FR'));
+      if (msg.kind === 'media') { clearTimeout(mediaRefreshT); mediaRefreshT = setTimeout(refreshMedia, 1000); }
+      return;
+    }
     if (msg.type === 'ok') {
       setStatus('Connecté, attente vidéo…', 'wait');
       clearTimeout(streamT);
@@ -637,6 +1266,7 @@ function initViewer(cam) {
 
   /* --- Enregistrement --- */
   let recorder = null, chunks = [], recStart = 0, recTimer = null, recWake = null, recDrawT = null;
+  // (pickMime, stamp et download sont communs aux deux modes)
   // Sans rotation : on enregistre le flux tel quel. Avec rotation : on enregistre un canvas pivoté (+ le son).
   function recordSource(s) {
     if (!rot) return s;
@@ -646,17 +1276,6 @@ function initViewer(cam) {
     const out = c.captureStream(25);
     s.getAudioTracks().forEach(t => out.addTrack(t));
     return out;
-  }
-  function pickMime() {
-    const list = ['video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
-    return list.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
-  }
-  const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`; };
-  function download(blob, name) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
   async function startRec() {
     const s = video.srcObject;
@@ -717,6 +1336,14 @@ function initViewer(cam) {
     else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen(); // iPhone
   });
   $('#bReco').addEventListener('click', () => { denied = false; if (peer) { peer.destroy(); peer = null; } connect(); });
+  $('#devSection').classList.remove('hidden');
+  $('#bMedia').addEventListener('click', openMedia);
+  $('#bCfg').addEventListener('click', () => openSettings(async () => {
+    if (!video.videoWidth) return null;
+    const c = document.createElement('canvas');
+    drawRotated(c, c.getContext('2d'), rot);
+    return c.toDataURL('image/jpeg', 0.7);
+  }, rot));
   $('#bPair').addEventListener('click', async () => {
     if (recorder) { if (!confirm('Un enregistrement est en cours. L’arrêter pour scanner une autre caméra ?')) return; stopRec(); }
     await scanAndPair(); // si annulé, on reste sur la caméra actuelle
