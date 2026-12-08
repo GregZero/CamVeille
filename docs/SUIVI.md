@@ -42,6 +42,7 @@ Tests réels (Greg) :
 
 | Priorité | Évolution | Statut |
 |---|---|---|
+| Haute | **Gérer plusieurs vieux téléphones** depuis un même visionnage (liste des caméras, passage de l'une à l'autre) | Demandé, prévu dans une prochaine version |
 | Haute | **Partager le lien d'appairage depuis un appareil qui regarde** vers un autre (afficher le QR, Partager, Copier) | Demandé, prévu pour la prochaine version |
 | Haute | Décider des **accès séparés par appareil** (révocables un par un) et d'un accès « regarder seulement » | À discuter avec le partage de lien |
 | Moyenne | **Application Android native** pour la partie caméra : écran réellement éteint, démarrage automatique, Galerie Android, même protocole que la page | Prévue après validation de la version web |
@@ -49,6 +50,10 @@ Tests réels (Greg) :
 | Basse | Quelques secondes **avant** le mouvement dans les clips (pré-enregistrement) | Idée |
 | — | Notifications page fermée via ntfy | **Écarté** (pas de service extérieur) |
 
+## Décisions
+- Nom du projet : **CamVeille**, validé le 09/12.
+- Plusieurs vieux téléphones : à gérer dans une prochaine version (09/12).
+
 ## Questions ouvertes
-- Nom définitif du projet (« CamVeille » est provisoire).
-- Comportement souhaité si plusieurs vieux téléphones sont utilisés (liste de caméras dans le visionnage).
+- Accès par appareil et accès « regarder seulement » : à trancher avec le partage du lien.
+- Présentation des caméras multiples : liste, mosaïque, ou les deux.

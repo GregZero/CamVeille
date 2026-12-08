@@ -6,9 +6,9 @@
 Version actuelle : **0.3.11** · [Journal des versions](CHANGELOG.md) · [Cahier des charges](docs/CAHIER-DES-CHARGES.md) · [Suivi du développement](docs/SUIVI.md)
 
 <p align="center">
-  <img src="docs/captures/03-visionnage.png" width="230" alt="Visionnage en direct">
-  <img src="docs/captures/04-medias.png" width="230" alt="Médias du vieux téléphone">
-  <img src="docs/captures/02-camera.png" width="230" alt="Page caméra">
+  <img src="docs/captures/03-visionnage.png" width="240" alt="Visionnage en direct">&nbsp;&nbsp;
+  <img src="docs/captures/04-medias.png" width="240" alt="Médias du vieux téléphone">&nbsp;&nbsp;
+  <img src="docs/captures/02-camera.png" width="240" alt="Page caméra">
 </p>
 
 ---
@@ -39,17 +39,23 @@ Version actuelle : **0.3.11** · [Journal des versions](CHANGELOG.md) · [Cahier
 
 ## Captures d'écran
 
-| Choix du mode | Page caméra | Visionnage en direct |
-|:---:|:---:|:---:|
-| <img src="docs/captures/01-choix-du-mode.png" width="220"> | <img src="docs/captures/02-camera.png" width="220"> | <img src="docs/captures/03-visionnage.png" width="220"> |
+<table align="center">
+  <tr>
+    <td align="center" width="33%"><img src="docs/captures/01-choix-du-mode.png" width="240" alt="Choix du mode"><br><sub>Choix du mode</sub></td>
+    <td align="center" width="33%"><img src="docs/captures/02-camera.png" width="240" alt="Page caméra"><br><sub>Page caméra (vieux téléphone)</sub></td>
+    <td align="center" width="33%"><img src="docs/captures/03-visionnage.png" width="240" alt="Visionnage en direct"><br><sub>Visionnage en direct</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/captures/04-medias.png" width="240" alt="Galerie"><br><sub>Galerie du vieux téléphone</sub></td>
+    <td align="center"><img src="docs/captures/05-selection.png" width="240" alt="Sélection multiple"><br><sub>Sélection multiple</sub></td>
+    <td align="center"><img src="docs/captures/07-zone-de-detection.png" width="240" alt="Zone de détection"><br><sub>Réglages et zone de détection</sub></td>
+  </tr>
+</table>
 
-| Galerie | Sélection multiple | Réglages et zone de détection |
-|:---:|:---:|:---:|
-| <img src="docs/captures/04-medias.png" width="220"> | <img src="docs/captures/05-selection.png" width="220"> | <img src="docs/captures/07-zone-de-detection.png" width="220"> |
-
-**Thèmes et styles de boutons** (Clair + lignes fines, Océan + barre flottante, Ambre nuit + icône et libellé, Noir OLED + pastilles) :
-
-<img src="docs/captures/08-themes.png" alt="Thèmes et styles">
+<p align="center">
+  <img src="docs/captures/08-themes.png" width="760" alt="Thèmes et styles de boutons"><br>
+  <sub>Thèmes et styles : Clair + lignes fines · Océan + barre flottante · Ambre nuit + icône et libellé · Noir OLED + pastilles</sub>
+</p>
 
 *Les captures ont été réalisées avec une scène simulée à la place d'une vraie caméra.*
 
@@ -112,9 +118,14 @@ Formats : photos en JPEG ; vidéos en **MP4** (H.264) si le navigateur sait l'en
 - Les médias ne sont pas visibles dans la Galerie Android du vieux téléphone : on les consulte depuis CamVeille.
 - Certains réseaux 4G nécessitent un relais TURN public, sans garantie de disponibilité.
 
-La suite prévue (partage du lien depuis un visionneur, application Android native…) est détaillée dans le [suivi du développement](docs/SUIVI.md).
+La suite prévue (plusieurs caméras, partage du lien depuis un visionneur, application Android native…) est détaillée dans le [suivi du développement](docs/SUIVI.md).
 
 ---
+
+## Auteurs
+
+- **Greg ([@GregZero](https://github.com/GregZero))** : idée, cahier des charges, choix fonctionnels et d'apparence, tests sur le vrai matériel.
+- **Claude (Anthropic)** : conception technique et développement.
 
 ## Structure du dépôt
 
