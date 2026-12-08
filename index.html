@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>CamVeille 0.3.4</title>
+<title>CamVeille 0.3.5</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -130,7 +130,7 @@ button:disabled{opacity:.4}
     <div id="cInstallBox" class="card hidden" style="margin-top:12px">
       <div>Pour un écran noir <b>sans la barre du navigateur</b>, même activé à distance : installez CamVeille comme une application, puis lancez-la depuis son icône.</div>
       <div class="row"><button id="cInstall" class="hidden">📲 Installer l'application</button></div>
-      <div class="small" id="cInstallHint" style="margin-top:6px">Sinon : menu ⋮ de Chrome → « Installer l'application » ou « Ajouter à l'écran d'accueil ».</div>
+      <div class="small" id="cInstallHint" style="margin-top:6px">Firefox : menu ⋮ → « Ajouter à l'écran d'accueil » (ou « Installer »). Chrome : menu ⋮ → « Installer l'application ».</div>
     </div>
     <div class="row">
       <button class="sec" id="cMediaBtn" style="flex:1">🗂 Médias</button>
@@ -303,7 +303,7 @@ button:disabled{opacity:.4}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION = '0.3.4';
+const VERSION = '0.3.5';
 const $ = s => document.querySelector(s);
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
