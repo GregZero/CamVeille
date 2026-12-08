@@ -1,4 +1,4 @@
-# CamVeille 0.3.8
+# CamVeille 0.3.9
 
 Vieux téléphone Android → webcam discrète, visible depuis une page web (téléphone ou PC), sans serveur personnel.
 
@@ -30,6 +30,7 @@ Vidéo en pair-à-pair WebRTC, chiffrée de bout en bout. Le relais public PeerJ
 - Épinglage d'écran.
 
 ## Journal des versions
+- **0.3.9** : taille des boutons au choix (petite, normale, grande, très grande — la barre passe sur plusieurs lignes si besoin).
 - **0.3.8** : thèmes (Auto, Nuit, Noir OLED, Clair, Océan, Ambre nuit) et styles de boutons (pastilles rondes, lignes fines, icône + libellé, barre flottante), au choix dans ⚙ → Apparence, mémorisés par appareil ; icônes vectorielles à la place des emojis dans la barre.
 - **0.3.7** : versions de la page et du vieux téléphone affichées dans ⚙ côté visionnage.
 - **0.3.6** : mode caméra — le premier toucher sur l'écran passe en plein écran (heure, batterie et boutons Android masqués) et on y reste, y compris quand le mode discret est activé/désactivé à distance ; barres système en noir.
