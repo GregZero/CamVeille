@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>CamVeille 0.3.5</title>
+<title>CamVeille 0.3.6</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -303,7 +303,7 @@ button:disabled{opacity:.4}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION = '0.3.5';
+const VERSION = '0.3.6';
 const $ = s => document.querySelector(s);
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -711,6 +711,12 @@ function setMode(m) { if (m) LS.set('cv.mode', m); else LS.del('cv.mode'); locat
    ===================================================================== */
 function initCamera() {
   show('#cam');
+  document.querySelector('meta[name=theme-color]').content = '#000000';
+  // Android ne masque l'heure, la batterie et les boutons du bas qu'en plein écran, accordé après un toucher.
+  // Dès le premier toucher, on passe en plein écran et on y reste (le mode discret à distance en profite).
+  document.addEventListener('click', () => {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+  }, true);
   let camId = LS.get('cv.id'); if (!camId) { camId = 'cv-' + hex(10); LS.set('cv.id', camId); }
   let key = LS.get('cv.key'); if (!key) { key = hex(16); LS.set('cv.key', key); }
   const settings = { facing: 'environment', res: '720', audio: false };
@@ -1176,13 +1182,13 @@ function initCamera() {
     $('#stealth').style.display = 'none';
     $('#stealth').classList.remove('show');
     $('#cPreview').srcObject = stream;
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    // on reste en plein écran : il ne peut être rétabli à distance (geste requis par Android)
     broadcast({ type: 'info', stealth: false });
   }
   let infoT;
   $('#stealth').addEventListener('click', e => {
     if (e.target.id === 'stealthExit') return;
-    if (!document.fullscreenElement && !isApp) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
     $('#stealth').classList.add('show');
     clearTimeout(infoT);
     infoT = setTimeout(() => $('#stealth').classList.remove('show'), 4000);
