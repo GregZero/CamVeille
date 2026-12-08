@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>CamVeille 0.3.10</title>
+<title>CamVeille 0.3.11</title>
 <style>
 :root{color-scheme:dark;--bg:#111;--fg:#eee;--muted:#888;--card:#1c1c1f;--field:#2a2a2e;--line:#444;--acc:#2f6fed;--onacc:#fff;--sec:#33343a;--bar:#18181b;--btn:#2a2a2e;--rec:#e24b4a;--stage:#000}
 :root[data-theme=oled]{--bg:#000;--fg:#d6d6d6;--muted:#7a7a7a;--card:#0c0c0c;--field:#151515;--line:#2a2a2a;--acc:#2fbf71;--onacc:#000;--sec:#1a1a1a;--bar:#000;--btn:#111;--stage:#000}
@@ -75,6 +75,19 @@ body.st-flottante #bar{position:absolute;left:50%;bottom:12px;transform:translat
 body.st-flottante #bar button{color:#fff;border-radius:50%;width:40px;height:40px;min-width:40px}
 body.st-flottante #bar button.act{background:var(--acc);color:var(--onacc)}
 body.st-flottante #bar button.on{background:var(--rec);color:#fff}
+button.ib{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.ib svg{width:20px;height:20px;flex-shrink:0}
+body.st-pastilles button.ib,body.st-flottante button.ib{border-radius:999px}
+body.st-lignes button.ib{background:transparent;border:1px solid var(--line);color:var(--fg)}
+body.st-lignes button.ib:not(.sec):not(.danger){border-color:var(--acc);color:var(--acc)}
+body.st-lignes button.ib.danger{border-color:#c0392b;color:#e5534b}
+body.st-libelles button.ib{flex-direction:column;gap:4px}
+body.sz-s button.ib{font-size:.88rem;padding:8px 12px}
+body.sz-s button.ib svg{width:16px;height:16px}
+body.sz-l button.ib{font-size:1.08rem;padding:14px 18px}
+body.sz-l button.ib svg{width:26px;height:26px}
+body.sz-xl button.ib{font-size:1.2rem;padding:18px 22px}
+body.sz-xl button.ib svg{width:32px;height:32px}
 @media (max-width:480px){#bar{gap:4px;padding:6px 4px}body.sz-s #bar button,body.sz-s.st-pastilles #bar button{width:34px;height:34px}#bar button,body.st-pastilles #bar button{width:38px;height:38px}#bar svg{width:20px;height:20px}body.st-libelles #bar button{width:52px;height:50px}body.st-flottante #bar button{width:36px;height:36px;min-width:36px}}
 body.sz-s #bar button{width:36px!important;height:36px!important;min-width:36px!important}
 body.sz-s #bar svg{width:18px;height:18px}
@@ -151,37 +164,37 @@ button:disabled{opacity:.4}
     <select id="cRes"><option value="480">480p (économe)</option><option value="720">720p</option><option value="1080">1080p</option></select>
     <label for="cAudio">Micro</label>
     <select id="cAudio"><option value="0">Désactivé</option><option value="1">Activé</option></select>
-    <div class="row"><button id="cStart" class="big">Démarrer la caméra</button></div>
+    <div class="row"><button id="cStart" class="big" data-ic="play">Démarrer la caméra</button></div>
   </div>
 
   <div id="cRunning" class="hidden">
     <video id="cPreview" autoplay muted playsinline></video>
     <div id="cStatus">—</div>
     <div class="small" id="cWatch" style="margin-bottom:8px"></div>
-    <button id="cStealthBtn" class="big">🕵️ Mode discret (écran noir)</button>
+    <button id="cStealthBtn" class="big" data-ic="spy">Mode discret (écran noir)</button>
     <div id="cInstallBox" class="card hidden" style="margin-top:12px">
       <div>Pour un écran noir <b>sans la barre du navigateur</b>, même activé à distance : installez CamVeille comme une application, puis lancez-la depuis son icône.</div>
-      <div class="row"><button id="cInstall" class="hidden">📲 Installer l'application</button></div>
+      <div class="row"><button id="cInstall" class="hidden" data-ic="install">Installer l'application</button></div>
       <div class="small" id="cInstallHint" style="margin-top:6px">Firefox : menu ⋮ → « Ajouter à l'écran d'accueil » (ou « Installer »). Chrome : menu ⋮ → « Installer l'application ».</div>
     </div>
     <div class="row">
-      <button class="sec" id="cMediaBtn" style="flex:1">🗂 Médias</button>
-      <button class="sec" id="cCfgBtn" style="flex:1">⚙ Surveillance</button>
+      <button class="sec" id="cMediaBtn" style="flex:1" data-ic="media">Médias</button>
+      <button class="sec" id="cCfgBtn" style="flex:1" data-ic="cfg">Surveillance</button>
     </div>
     <div class="card" style="margin-top:12px">
       <div>Pour regarder depuis un autre appareil, <b>une seule fois</b> : scannez ce QR code, ou envoyez-vous le lien (bouton « Partager ») et ouvrez-le sur le PC.</div>
       <img id="cQr" alt="QR code d'appairage">
       <div class="small" id="cLink"></div>
       <div class="row">
-        <button class="sec" id="cCopy">Copier le lien</button>
-        <button class="sec" id="cShare">Partager</button>
-        <button class="danger" id="cNewKey">Nouvelle clé</button>
+        <button class="sec" id="cCopy" data-ic="copy">Copier le lien</button>
+        <button class="sec" id="cShare" data-ic="share">Partager</button>
+        <button class="danger" id="cNewKey" data-ic="key">Nouvelle clé</button>
       </div>
       <div class="small" style="margin-top:8px">Ce lien contient la clé secrète : ne l'envoyez qu'à vous-même. « Nouvelle clé » déconnecte tous les visionneurs.</div>
     </div>
     <div class="small" id="cWl"></div>
   </div>
-  <div class="row"><button class="sec" id="cSwitchMode">⇄ Changer de mode</button></div>
+  <div class="row"><button class="sec" id="cSwitchMode" data-ic="swap">Changer de mode</button></div>
 </div>
 
 <div id="stealth">
@@ -197,12 +210,12 @@ button:disabled{opacity:.4}
   <div class="card">
     <p>Aucune caméra enregistrée sur cet appareil.</p>
     <p>Le vieux téléphone doit être en mode caméra et afficher son QR code. Il suffit de faire l'appairage <b>une seule fois</b>.</p>
-    <button id="vScanBtn" class="big">📷 Scanner le QR code</button>
+    <button id="vScanBtn" class="big" data-ic="scan">Scanner le QR code</button>
     <p class="small" style="margin-top:14px">Sans caméra : envoyez-vous le lien (bouton « Partager » sur le vieux téléphone) et collez-le ici.</p>
     <input id="vLinkInput" placeholder="https://…#id=…&k=…">
     <div class="row"><button id="vLinkBtn">Enregistrer la caméra</button></div>
   </div>
-  <div class="row"><button class="sec" id="vSetupSwitch">⇄ Changer de mode</button></div>
+  <div class="row"><button class="sec" id="vSetupSwitch" data-ic="swap">Changer de mode</button></div>
 </div>
 
 <!-- ===== Mode visionnage : lecteur ===== -->
@@ -253,10 +266,10 @@ button:disabled{opacity:.4}
       <h3>Cet appareil</h3>
       <div class="small" id="vVersions"></div>
       <div class="row">
-        <button class="sec" id="bReco">🔌 Reconnecter</button>
-        <button class="sec" id="bPair">🔗 Scanner une autre caméra</button>
-        <button class="danger" id="bForget">✕ Oublier la caméra</button>
-        <button class="sec" id="bMode">⇄ Changer de mode</button>
+        <button class="sec" id="bReco" data-ic="plug">Reconnecter</button>
+        <button class="sec" id="bPair" data-ic="scan">Scanner une autre caméra</button>
+        <button class="danger" id="bForget" data-ic="x">Oublier la caméra</button>
+        <button class="sec" id="bMode" data-ic="swap">Changer de mode</button>
       </div>
     </div>
   </div>
@@ -305,8 +318,8 @@ button:disabled{opacity:.4}
   <div class="body">
     <div class="small" id="mUsage"></div>
     <div class="row">
-      <button class="sec" id="mPhoto">📸 Prendre une photo</button>
-      <button class="sec" id="mClip">🎬 Lancer un clip</button>
+      <button class="sec" id="mPhoto" data-ic="photo">Prendre une photo</button>
+      <button class="sec" id="mClip" data-ic="video">Lancer un clip</button>
     </div>
     <div class="row">
       <select id="mFilter" style="flex:1;width:auto">
@@ -353,7 +366,7 @@ button:disabled{opacity:.4}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION = '0.3.10';
+const VERSION = '0.3.11';
 const $ = s => document.querySelector(s);
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -497,12 +510,33 @@ const ICON = {
   rotate: '<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/>',
   spy: '<path d="M2.5 10.5h19"/><path d="M6 10.5V6a2 2 0 0 1 2-2h1.5l2.5 1.5L14.5 4H16a2 2 0 0 1 2 2v4.5"/><path d="M6 8.5h12"/><circle cx="7.5" cy="16.5" r="3"/><circle cx="16.5" cy="16.5" r="3"/><path d="M10.5 16.5h3"/>',
   media: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-9 8"/>',
+  play: '<path d="M7 4.5v15l12.5-7.5z"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  share: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9l7.6-3.8M8.2 13.1l7.6 3.8"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14.5 8.5l2 2"/>',
+  swap: '<path d="M4 8h15l-4-4M20 16H5l4 4"/>',
+  install: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 20h14"/>',
+  video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>',
+  plug: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/>',
+  scan: '<path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/><path d="M7 12h10"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
   cfg: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>'
 };
-function setIcon(b, name) {
-  b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name] || ''}</svg><span class="lb">${b.dataset.lb || ''}</span>`;
+const svgIcon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name] || ''}</svg>`;
+function setIcon(b, name) { // boutons de la barre de visionnage
+  b.innerHTML = svgIcon(name) + `<span class="lb">${b.dataset.lb || ''}</span>`;
 }
-document.querySelectorAll('#bar button').forEach(b => setIcon(b, b.dataset.ic));
+function setLabel(b, text) { // change le texte d'un bouton à icône sans perdre l'icône
+  b.dataset.lb = text;
+  const t = b.querySelector('.t');
+  if (t) t.textContent = text; else b.textContent = text;
+}
+document.querySelectorAll('button[data-ic]').forEach(b => {
+  if (b.closest('#bar')) { setIcon(b, b.dataset.ic); return; }
+  b.dataset.lb = b.textContent.trim();
+  b.classList.add('ib');
+  b.innerHTML = svgIcon(b.dataset.ic) + `<span class="t">${esc(b.dataset.lb)}</span>`;
+});
 const darkMQ = matchMedia('(prefers-color-scheme: light)');
 function applyLook() {
   const t = LS.get('cv.theme') || 'nuit', st = LS.get('cv.style') || 'pastilles', sz = LS.get('cv.size') || 'm';
@@ -1070,8 +1104,6 @@ function initCamera() {
     del: async names => { for (const n of names) await Store.del(n); },
     capture: w => capture(w)
   };
-  $('#aStyleRow').classList.add('hidden');
-  $('#aSizeRow').classList.add('hidden');
   $('#cMediaBtn').addEventListener('click', openMedia);
   $('#cInstallBox').classList.toggle('hidden', isApp);
   $('#cInstall').addEventListener('click', async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; });
@@ -1294,7 +1326,7 @@ function initCamera() {
     started = true;
     LS.set('cv.autostart', '1');
     $('#cRunning').classList.remove('hidden');
-    $('#cStart').textContent = 'Caméra active';
+    setLabel($('#cStart'), 'Caméra active');
     try { renderQR(); } catch (e) { $('#cLink').textContent = 'QR code indisponible (connexion ?) : utilisez « Copier le lien ». ' + viewerUrl(); }
     startPeer();
     keepAwake();
@@ -1325,7 +1357,7 @@ function initCamera() {
   ['#cFacing', '#cRes', '#cAudio'].forEach(s => $(s).addEventListener('change', onSettingChange));
 
   $('#cCopy').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(viewerUrl()); $('#cCopy').textContent = 'Copié ✓'; }
+    try { await navigator.clipboard.writeText(viewerUrl()); setLabel($('#cCopy'), 'Copié ✓'); }
     catch (e) { prompt('Copiez ce lien :', viewerUrl()); }
   });
   $('#cShare').addEventListener('click', () => {
