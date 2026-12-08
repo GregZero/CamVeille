@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111111">
-<title>CamVeille 0.2.1</title>
+<title>CamVeille 0.2.2</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -39,7 +39,7 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
 /* ---- Mode visionnage ---- */
 #vApp{display:flex;flex-direction:column;height:100%}
 #stage{position:relative;flex:1;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
-#video{width:100%;height:100%;object-fit:contain;background:#000}
+#video{width:100%;height:100%;object-fit:contain;background:#000;flex-shrink:0;transition:transform .2s}
 .pill{position:absolute;top:10px;padding:5px 10px;border-radius:20px;font-size:.8rem;background:rgba(0,0,0,.6)}
 #vStatus{left:10px}
 #vStatus::before{content:'●';margin-right:6px;color:#999}
@@ -138,7 +138,8 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
     <button id="bTorch" title="Lampe">🔦</button>
     <button id="bSound" title="Son" class="hidden">🔇</button>
     <button id="bFull" title="Plein écran">⛶</button>
-    <button id="bReco" title="Reconnecter">↻</button>
+    <button id="bRot" title="Pivoter l'image (portrait / paysage)">⟳</button>
+    <button id="bReco" title="Reconnecter">🔌</button>
     <button id="bPair" title="Scanner une autre caméra">🔗</button>
     <button id="bForget" title="Oublier cette caméra">✕</button>
     <button id="bMode" title="Changer de mode">⇄</button>
@@ -157,7 +158,7 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION = '0.2.1';
+const VERSION = '0.2.2';
 const $ = s => document.querySelector(s);
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -604,8 +605,48 @@ function initViewer(cam) {
     $('#bSound').classList.toggle('hidden', s.getAudioTracks().length === 0);
   }
 
+  /* --- Rotation (mémorisée par caméra) --- */
+  const rotKey = 'cv.rot.' + cam.id;
+  let rot = (parseInt(LS.get(rotKey) || '0', 10) || 0) % 360;
+  function applyRot() {
+    const st = $('#stage');
+    if (rot % 180) { video.style.width = st.clientHeight + 'px'; video.style.height = st.clientWidth + 'px'; }
+    else { video.style.width = ''; video.style.height = ''; }
+    video.style.transform = rot ? `rotate(${rot}deg)` : '';
+  }
+  // Dessine l'image courante, pivotée de r degrés, dans le canvas (taille ajustée si besoin)
+  function drawRotated(c, ctx, r) {
+    const vw = video.videoWidth, vh = video.videoHeight;
+    if (!vw) return;
+    const w = r % 180 ? vh : vw, h = r % 180 ? vw : vh;
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.translate(w / 2, h / 2);
+    ctx.rotate(r * Math.PI / 180);
+    ctx.drawImage(video, -vw / 2, -vh / 2);
+  }
+  $('#bRot').addEventListener('click', () => {
+    if (recorder) { toast('Rotation impossible pendant un enregistrement'); return; }
+    rot = (rot + 90) % 360;
+    LS.set(rotKey, String(rot));
+    applyRot();
+  });
+  window.addEventListener('resize', applyRot);
+  document.addEventListener('fullscreenchange', () => setTimeout(applyRot, 100));
+  applyRot();
+
   /* --- Enregistrement --- */
-  let recorder = null, chunks = [], recStart = 0, recTimer = null, recWake = null;
+  let recorder = null, chunks = [], recStart = 0, recTimer = null, recWake = null, recDrawT = null;
+  // Sans rotation : on enregistre le flux tel quel. Avec rotation : on enregistre un canvas pivoté (+ le son).
+  function recordSource(s) {
+    if (!rot) return s;
+    const c = document.createElement('canvas'), ctx = c.getContext('2d'), r = rot;
+    drawRotated(c, ctx, r);
+    recDrawT = setInterval(() => drawRotated(c, ctx, r), 40);
+    const out = c.captureStream(25);
+    s.getAudioTracks().forEach(t => out.addTrack(t));
+    return out;
+  }
   function pickMime() {
     const list = ['video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
     return list.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
@@ -622,8 +663,8 @@ function initViewer(cam) {
     if (!s) { toast('Pas de vidéo à enregistrer'); return; }
     if (!window.MediaRecorder) { toast('Enregistrement non pris en charge par ce navigateur'); return; }
     const mime = pickMime();
-    try { recorder = new MediaRecorder(s, mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : undefined); }
-    catch (e) { toast('Erreur : ' + e.message); recorder = null; return; }
+    try { recorder = new MediaRecorder(recordSource(s), mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : undefined); }
+    catch (e) { toast('Erreur : ' + e.message); recorder = null; clearInterval(recDrawT); return; }
     chunks = [];
     const name = 'camveille_' + stamp();
     const rec = recorder;
@@ -648,6 +689,7 @@ function initViewer(cam) {
   function stopRec() {
     if (recorder && recorder.state !== 'inactive') recorder.stop();
     clearInterval(recTimer);
+    const dt = recDrawT; recDrawT = null; setTimeout(() => clearInterval(dt), 500); // laisse passer les dernières images
     $('#bRec').classList.remove('on'); $('#bRec').textContent = '⏺';
     $('#rec').classList.remove('on'); $('#rec').textContent = '⏺ 00:00';
     if (recWake) { recWake.release().catch(() => {}); recWake = null; }
@@ -656,8 +698,7 @@ function initViewer(cam) {
   $('#bSnap').addEventListener('click', () => {
     if (!video.videoWidth) { toast('Pas de vidéo'); return; }
     const c = document.createElement('canvas');
-    c.width = video.videoWidth; c.height = video.videoHeight;
-    c.getContext('2d').drawImage(video, 0, 0);
+    drawRotated(c, c.getContext('2d'), rot);
     c.toBlob(b => { download(b, 'camveille_' + stamp() + '.jpg'); toast('Photo enregistrée'); }, 'image/jpeg', 0.92);
   });
 
