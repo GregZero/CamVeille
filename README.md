@@ -1,28 +1,30 @@
-# CamVeille 0.1.0
+# CamVeille 0.2.0
 
 Vieux téléphone Android → webcam discrète, visible depuis une page web (téléphone ou PC), sans serveur personnel.
 
-- `camera.html` : à ouvrir sur le vieux téléphone (Chrome).
-- `index.html` : page de visionnage (vidéo en direct, enregistrement, photo, changement de caméra, lampe, son).
+**Adresse :** https://gregzero.github.io/CamVeille/
+
+Une seule page (`index.html`) avec deux modes, choisis à la première ouverture et mémorisés par appareil :
+- **📹 Caméra** : le vieux téléphone filme (mode discret avec écran noir maintenu allumé).
+- **👁 Visionnage** : vidéo en direct, enregistrement, photo, changement de caméra, lampe, son.
 
 Vidéo en pair-à-pair WebRTC, chiffrée de bout en bout. Le relais public PeerJS ne sert qu'à la mise en relation. Clé secrète exigée.
 
-## Mise en ligne (GitHub Pages, HTTPS obligatoire pour la caméra)
-1. Créer un dépôt, par exemple `CamVeille`, et y déposer les deux fichiers HTML.
-2. Settings → Pages → Branch `main` / `root` → Save.
-3. Adresse : `https://<compte>.github.io/CamVeille/`.
-
 ## Utilisation
-1. Sur le vieux téléphone, ouvrir `…/camera.html`, toucher « Démarrer la caméra » et autoriser l'accès.
-2. Scanner le QR code avec le téléphone qui regardera (une seule fois), ou copier le lien sur un PC.
-3. Toucher « Mode discret » : écran noir, maintenu allumé.
+1. Sur le vieux téléphone, ouvrir l'adresse, choisir « Cet appareil est la caméra » et toucher « Démarrer ».
+2. Appairer chaque appareil de visionnage **une seule fois** : scanner le QR code, ou utiliser « Partager » pour s'envoyer le lien et l'ouvrir sur le PC.
+3. Toucher « Mode discret ».
 
 ## Réglages conseillés du vieux téléphone
 - Branché sur secteur, luminosité au minimum.
 - Options pour les développeurs → « Rester activé ».
-- Batterie → pas d'optimisation pour Chrome.
-- Épinglage d'écran sur Chrome.
+- Batterie → pas d'optimisation pour le navigateur.
+- Épinglage d'écran.
 
-## Limites v0.1
+## Journal des versions
+- **0.2.0** : une seule page avec choix du mode (caméra / visionnage). `camera.html` redirige vers le mode caméra (identifiant et clé conservés, appairages existants toujours valides). Plein écran sur iPhone.
+- **0.1.0** : première version (deux pages séparées).
+
+## Limites
 - L'enregistrement se fait sur l'appareil qui regarde, tant que sa page reste ouverte.
 - Certains réseaux 4G nécessitent un relais TURN (celui de PeerJS est utilisé par défaut, sans garantie).
