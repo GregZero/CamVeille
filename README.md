@@ -84,7 +84,7 @@ TeleCam est **une seule page web** (`index.html`) hébergée gratuitement sur Gi
 flowchart LR
     C1["📹 Caméra « Salon »"] <-->|"vidéo, commandes, médias<br/>WebRTC pair-à-pair chiffré"| V1["👁 PC de Greg<br/>(centre)"]
     C2["📹 Caméra « Garage »"] <--> V1
-    C1 <-->|"clé propre, droits limités"| V2["👁 Téléphone de Nath<br/>(membre du centre)"]
+    C1 <-->|"clé propre, droits limités"| V2["👁 Autre téléphone<br/>(membre du centre)"]
     C2 <--> V2
     V1 -. "carnet des caméras + clés" .-> V2
 ```
