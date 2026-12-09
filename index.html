@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>TeleCam 0.5.1</title>
+<title>TeleCam 0.6.0</title>
 <style>
 :root{color-scheme:dark;--bg:#111;--fg:#eee;--muted:#888;--card:#1c1c1f;--field:#2a2a2e;--line:#444;--acc:#2f6fed;--onacc:#fff;--sec:#33343a;--bar:#18181b;--btn:#2a2a2e;--rec:#e24b4a;--stage:#000}
 :root[data-theme=oled]{--bg:#000;--fg:#d6d6d6;--muted:#7a7a7a;--card:#0c0c0c;--field:#151515;--line:#2a2a2a;--acc:#2fbf71;--onacc:#000;--sec:#1a1a1a;--bar:#000;--btn:#111;--stage:#000}
@@ -18,7 +18,7 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,sans-serif}
 .hidden{display:none!important}
 small,.small{color:var(--muted)}
-.small{font-size:.78rem;word-break:break-all}
+.small{font-size:.78rem;overflow-wrap:anywhere}
 .page{max-width:520px;margin:0 auto;padding:16px}
 h1{font-size:1.3rem;margin:.2em 0 .6em}
 h1 small{font-size:.7rem;font-weight:400}
@@ -141,6 +141,13 @@ button:disabled{opacity:.4}
 .prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;width:240px;margin:10px auto 0}
 .prog div{height:100%;background:var(--acc);width:0}
 .phrase{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.15rem;padding:10px 12px;margin-top:8px;border-radius:8px;background:var(--field);border:1px solid var(--line);word-break:break-all;user-select:all}
+.acc{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.acc:last-child{border-bottom:0}
+.acc .an{flex:1;min-width:0}
+.acc .an b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc select{width:auto}
+.acc button{padding:6px 10px}
+body.role-view .needfull{display:none!important}
 .hhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .hhead h1{flex:1;margin:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:12px}
@@ -213,7 +220,12 @@ button:disabled{opacity:.4}
         <button class="sec" id="cShare" data-ic="share">Partager</button>
         <button class="danger" id="cNewKey" data-ic="key">Nouvelle clé</button>
       </div>
-      <div class="small" style="margin-top:8px">Ce lien contient la clé secrète : ne l'envoyez qu'à vous-même. « Nouvelle clé » déconnecte tous les visionneurs.</div>
+      <div class="small" style="margin-top:8px">Ce lien contient la clé principale : ne l'envoyez qu'à vous-même. « Nouvelle clé » retire l'accès à tous les appareils.</div>
+    </div>
+    <div class="card">
+      <h3>👥 Accès à cette caméra</h3>
+      <div class="small">Appareils ayant reçu un accès propre par un centre. Vous pouvez changer leurs droits ou les retirer un par un.</div>
+      <div id="cAccess"></div>
     </div>
     <div class="card">
       <h3>🔑 Rejoindre un appareil qui regarde</h3>
@@ -256,7 +268,7 @@ button:disabled{opacity:.4}
   </div>
   <div class="card">
     <h3>🔑 Phrase secrète de cet appareil</h3>
-    <div class="small">Une caméra peut rejoindre cet appareil en tapant cette phrase, sans QR code. TeleCam doit être ouvert ici à ce moment-là.</div>
+    <div class="small">Une caméra, ou un appareil qui veut rejoindre ce centre, peut taper cette phrase au lieu de scanner un QR code. TeleCam doit être ouvert ici à ce moment-là.</div>
     <div class="fld"><label for="phOn">Accepter les caméras par phrase secrète</label><input type="checkbox" id="phOn"></div>
     <div id="phBox" class="hidden">
       <div class="phrase" id="phText"></div>
@@ -266,6 +278,50 @@ button:disabled{opacity:.4}
         <button class="sec" id="phNew" data-ic="key">Nouvelle phrase</button>
       </div>
       <div class="small" id="phStatus" style="margin-top:6px"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>👥 Partager mes caméras (centre)</h3>
+    <div class="small">Invitez un autre téléphone ou PC : il recevra toutes vos caméras, avec ses propres droits, modifiables ou révocables à tout moment.</div>
+    <div class="small hidden" id="hubWarn" style="color:var(--rec)">TeleCam semble ouvert dans un autre onglet : le centre n’est disponible que dans un seul.</div>
+    <div class="row"><button id="hubInvite" data-ic="share">Inviter un appareil</button></div>
+    <div class="fld"><label for="phRole">Droits des appareils qui rejoignent par phrase secrète</label>
+      <select id="phRole" style="width:auto"><option value="view">Regarder seulement</option><option value="full">Complet</option></select></div>
+    <div id="hubMembers"></div>
+  </div>
+  <div class="card">
+    <h3>🔗 Rejoindre un centre</h3>
+    <div id="memIn" class="hidden">
+      <div class="small" id="memInfo"></div>
+      <div class="row">
+        <button class="sec" id="memSync" data-ic="swap">Synchroniser</button>
+        <button class="danger" id="memLeave" data-ic="x">Quitter le centre</button>
+      </div>
+    </div>
+    <div id="memOut">
+      <div class="small">Pour recevoir toutes les caméras d’un autre appareil : scannez son QR code d’invitation (bouton « Scanner le QR code » ci-dessus), ou tapez sa phrase secrète.</div>
+      <input id="hjPhrase" placeholder="phrase secrète du centre" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:8px">
+      <div class="row"><button class="sec" id="hjBtn" data-ic="link">Rejoindre</button></div>
+    </div>
+    <div class="small" id="hjStatus" style="margin-top:6px"></div>
+  </div>
+</div>
+
+<!-- ===== Invitation d'un appareil dans le centre ===== -->
+<div id="pInvite" class="panel hidden">
+  <header><button class="sec" data-close>←</button><h2>Inviter un appareil</h2></header>
+  <div class="body">
+    <div class="card">
+      <div class="fld"><label for="invRole">Droits</label>
+        <select id="invRole" style="width:auto"><option value="view">Regarder seulement</option><option value="full">Complet</option></select></div>
+      <div class="small">Complet : direct, médias, réglages, suppression. Regarder seulement : direct et consultation des médias.</div>
+      <img id="invQr" alt="QR code d'invitation" style="width:240px;height:240px;image-rendering:pixelated;background:#fff;border-radius:8px;display:block;margin:12px auto">
+      <div class="small" id="invLink" style="word-break:break-all"></div>
+      <div class="row">
+        <button class="sec" id="invCopy" data-ic="copy">Copier le lien</button>
+        <button class="sec" id="invShare" data-ic="share">Partager</button>
+      </div>
+      <div class="small" style="margin-top:8px">Sur le nouvel appareil : ouvrez TeleCam en mode visionnage et scannez ce QR code, ou ouvrez le lien. Valable 24 h, une seule fois. Les caméras éteintes seront transmises à la prochaine synchronisation.</div>
     </div>
   </div>
 </div>
@@ -282,12 +338,12 @@ button:disabled{opacity:.4}
     <button id="bHome" title="Toutes les caméras" data-ic="grid" data-lb="Caméras"></button>
     <button id="bRec" title="Enregistrer" data-ic="rec" data-lb="Enreg."></button>
     <button id="bSnap" title="Photo" data-ic="photo" data-lb="Photo"></button>
-    <button id="bSwitch" title="Changer de caméra" data-ic="switch" data-lb="Caméra"></button>
-    <button id="bTorch" title="Lampe" data-ic="torch" data-lb="Lampe"></button>
+    <button class="needfull" id="bSwitch" title="Changer de caméra" data-ic="switch" data-lb="Caméra"></button>
+    <button class="needfull" id="bTorch" title="Lampe" data-ic="torch" data-lb="Lampe"></button>
     <button id="bSound" title="Son" class="hidden" data-ic="mute" data-lb="Son"></button>
     <button id="bFull" title="Plein écran" data-ic="max" data-lb="Plein"></button>
     <button id="bRot" title="Pivoter l'image (portrait / paysage)" data-ic="rotate" data-lb="Pivoter"></button>
-    <button id="bStealth" title="Mode discret de la caméra (écran noir)" data-ic="spy" data-lb="Discret"></button>
+    <button class="needfull" id="bStealth" title="Mode discret de la caméra (écran noir)" data-ic="spy" data-lb="Discret"></button>
     <button id="bMedia" title="Médias enregistrés sur la caméra" data-ic="media" data-lb="Médias"></button>
     <button id="bCfg" title="Réglages" data-ic="cfg" data-lb="Réglages"></button>
   </div>
@@ -377,8 +433,8 @@ button:disabled{opacity:.4}
   <div class="body">
     <div class="small" id="mUsage"></div>
     <div class="row">
-      <button class="sec" id="mPhoto" data-ic="photo">Prendre une photo</button>
-      <button class="sec" id="mClip" data-ic="video">Lancer un clip</button>
+      <button class="sec needfull" id="mPhoto" data-ic="photo">Prendre une photo</button>
+      <button class="sec needfull" id="mClip" data-ic="video">Lancer un clip</button>
     </div>
     <div class="row">
       <select id="mFilter" style="flex:1;width:auto">
@@ -393,7 +449,7 @@ button:disabled{opacity:.4}
         <button class="sec" id="mSelAll">Tout</button>
         <button class="sec" id="mSelNone">Aucun</button>
         <button id="mSelDl">⬇ Télécharger</button>
-        <button class="danger" id="mSelDel">🗑 Supprimer</button>
+        <button class="danger needfull" id="mSelDel">🗑 Supprimer</button>
       </div>
     </div>
     <div class="small" id="mBatch"></div>
@@ -406,7 +462,7 @@ button:disabled{opacity:.4}
     <button class="sec" id="vwClose">←</button>
     <span id="vwTitle"></span>
     <button class="sec" id="vwDl" title="Télécharger">⬇</button>
-    <button class="danger" id="vwDel" title="Supprimer">🗑</button>
+    <button class="danger needfull" id="vwDel" title="Supprimer">🗑</button>
   </div>
   <div id="vwContent"></div>
 </div>
@@ -425,7 +481,7 @@ button:disabled{opacity:.4}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION = '0.5.1';
+const VERSION = '0.6.0';
 const $ = s => document.querySelector(s);
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -435,6 +491,20 @@ const LS = {
 const hex = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.toString(16).padStart(2, '0')).join('');
 ['#ver1', '#ver2', '#ver3'].forEach(s => $(s).textContent = 'v' + VERSION);
 
+function parseHubLink(str) { // invitation d'un centre : #hub=…&ht=…&hn=…
+  const i = String(str).indexOf('#');
+  const p = new URLSearchParams(i >= 0 ? String(str).slice(i + 1) : String(str));
+  const id = p.get('hub'), t = p.get('ht');
+  return id && t ? { id, t, name: p.get('hn') || '' } : null;
+}
+function takeLink(str) { // lien d'appairage (caméra) ou d'invitation (centre) : mémorise et passe en visionnage
+  const c = parseCreds(str), h = parseHubLink(str);
+  if (c) { Carnet.add(c); LS.set('cv.cur', c.id); }
+  else if (h) LS.set('cv.pendingHub', JSON.stringify(h));
+  else return false;
+  LS.set('cv.mode', 'view');
+  return true;
+}
 function parseCreds(str) {
   const i = str.indexOf('#');
   const p = new URLSearchParams(i >= 0 ? str.slice(i + 1) : str);
@@ -497,7 +567,7 @@ async function scanQR() {
             if (r) txt = r.data;
           }
           if (txt) {
-            if (parseCreds(txt)) { if (navigator.vibrate) navigator.vibrate(80); return finish(txt); }
+            if (parseCreds(txt) || parseHubLink(txt)) { if (navigator.vibrate) navigator.vibrate(80); return finish(txt); }
             $('#scanMsg').textContent = 'Ce QR code n’est pas un lien TeleCam';
           }
         }
@@ -556,10 +626,7 @@ async function scanAndPair() {
   try { txt = await scanQR(); }
   catch (e) { alert('Impossible de lancer le scan : ' + e.message + '\nUtilisez le lien à coller à la place.'); return false; }
   if (!txt) return false;
-  const c = parseCreds(txt);
-  Carnet.add(c);
-  LS.set('cv.cur', c.id);
-  LS.set('cv.mode', 'view');
+  takeLink(txt);
   location.reload();
   return true;
 }
@@ -804,7 +871,7 @@ function showMoreMedia() {
     el.className = 'item' + (sel.has(it.name) ? ' sel' : '');
     el.innerHTML = `<div class="th"><span class="badge">${it.kind === 'photo' ? '📷' : '🎬'} ${TRIG[it.trig] || ''}</span><span class="chk">✓</span></div>
       <div class="meta">${fmtDate(it.ts)} · ${fmtSize(it.size)}</div>
-      <div class="acts"><button data-a="view" title="Voir">▶</button><button data-a="dl" title="Télécharger">⬇</button><button data-a="del" title="Supprimer">🗑</button></div>`;
+      <div class="acts"><button data-a="view" title="Voir">▶</button><button data-a="dl" title="Télécharger">⬇</button><button data-a="del" class="needfull" title="Supprimer">🗑</button></div>`;
     el.querySelector('.th').onclick = () => selMode ? toggleSel(it) : viewMedia(it, false);
     el.querySelector('[data-a=view]').onclick = () => viewMedia(it, false);
     el.querySelector('[data-a=dl]').onclick = () => viewMedia(it, true);
@@ -1197,6 +1264,7 @@ function initCamera() {
     const reply = (ok, data) => { try { conn.send({ type: 'res', rid, ok, data }); } catch (e) {} };
     try {
       let data = true;
+      if (!['list', 'thumb', 'get', 'cfg_get'].includes(op) && conn.__role !== 'full') throw new Error('action réservée aux accès complets');
       if (op === 'cfg_get') data = { cfg, usage: await usage() };
       else if (op === 'cfg_set') { applyCfg(args.cfg); data = { cfg, usage: await usage() }; }
       else if (op === 'list') { const items = await listMedia(); data = { items, usage: await usage(items) }; }
@@ -1209,6 +1277,14 @@ function initCamera() {
       }
       else if (op === 'del') { for (const n of [].concat(args.names || args.name)) await Store.del(n); }
       else if (op === 'capture') await capture(args.what);
+      else if (op === 'key_add') { // un centre demande une clé propre pour l'un de ses appareils
+        const k = hex(16);
+        access.push({ k, role: args.role === 'view' ? 'view' : 'full', label: String(args.label || 'Appareil').slice(0, 30), by: String(args.by || '').slice(0, 30), added: Date.now() });
+        saveAccess();
+        data = { k };
+      }
+      else if (op === 'key_set') { const a = access.find(x => x.k === args.k); if (a) { a.role = args.role === 'view' ? 'view' : 'full'; saveAccess(); setRoleLive(a.k, a.role); } }
+      else if (op === 'key_del') { const before = access.length; access = access.filter(x => x.k !== args.k); if (access.length !== before) { saveAccess(); kickKey(args.k); } }
       else throw new Error('opération inconnue');
       reply(true, data);
     } catch (e) { reply(false, String(e && e.message || e)); }
@@ -1327,16 +1403,53 @@ function initCamera() {
       } else console.warn('PeerJS', err.type, err);
     });
   }
+  /* --- Accès : clé principale (complet) + une clé par appareil, donnée par un centre --- */
+  let access = [];
+  try { access = JSON.parse(LS.get('cv.keys') || '[]'); if (!Array.isArray(access)) access = []; } catch (e) { access = []; }
+  const ROLE_TXT = { full: 'Complet', view: 'Regarder seulement' };
+  function saveAccess() { LS.set('cv.keys', JSON.stringify(access)); renderAccess(); }
+  function roleOf(k) { if (k === key) return 'full'; const a = access.find(x => x.k === k); return a ? a.role : null; }
+  function kickKey(k) { // coupe immédiatement les appareils qui utilisent cette clé
+    for (const v of viewers.values()) if (v.conn.__k === k) { try { v.conn.send({ type: 'denied' }); } catch (e) {} setTimeout(() => { try { v.conn.close(); } catch (e) {} }, 300); }
+  }
+  function setRoleLive(k, role) {
+    for (const v of viewers.values()) if (v.conn.__k === k) { v.conn.__role = role; try { v.conn.send({ type: 'info', role }); } catch (e) {} }
+  }
+  function renderAccess() {
+    const box = $('#cAccess');
+    if (!box) return;
+    box.innerHTML = access.length ? '' : '<div class="small" style="margin-top:6px">Aucun accès individuel pour l’instant.</div>';
+    access.forEach(a => {
+      const el = document.createElement('div');
+      el.className = 'acc';
+      el.innerHTML = `<div class="an"><b>${esc(a.label || 'Appareil')}</b><span class="small">via ${esc(a.by || '?')}${a.last ? ' · vu ' + fmtDate(a.last) : ''}</span></div>
+        <select><option value="full">Complet</option><option value="view">Regarder seulement</option></select><button class="danger" title="Retirer l'accès">✕</button>`;
+      const sel = el.querySelector('select');
+      sel.value = a.role;
+      sel.onchange = () => { a.role = sel.value; saveAccess(); setRoleLive(a.k, a.role); };
+      el.querySelector('button').onclick = () => {
+        if (!confirm(`Retirer l’accès de « ${a.label || 'cet appareil'} » ?`)) return;
+        access = access.filter(x => x !== a); saveAccess(); kickKey(a.k);
+      };
+      box.appendChild(el);
+    });
+  }
+  renderAccess();
+
   function handleConn(conn) {
     let authed = false;
     const timer = setTimeout(() => { if (!authed) conn.close(); }, 15000);
     conn.on('data', msg => {
       if (!msg || typeof msg !== 'object') return;
       if (!authed) {
-        if (msg.type === 'auth' && msg.k === key) {
+        const role = msg.type === 'auth' ? roleOf(msg.k) : null;
+        if (role) {
           authed = true; clearTimeout(timer);
+          conn.__k = msg.k; conn.__role = role;
+          const a = access.find(x => x.k === msg.k);
+          if (a) { a.last = Date.now(); if (msg.dev) a.label = String(msg.dev).slice(0, 30); saveAccess(); }
           if (msg.v && cmpVer(msg.v, VERSION) > 0) camUpdate(msg.v); // le visionneur est plus récent
-          conn.send({ type: 'ok', v: VERSION, name: camName(), facing: settings.facing, audio: settings.audio, stealth, suspended: camSuspended });
+          conn.send({ type: 'ok', v: VERSION, name: camName(), role, facing: settings.facing, audio: settings.audio, stealth, suspended: camSuspended });
           if (msg.media === false) viewers.set(conn.peer, { conn, call: null }); // visionneur qui n'affiche pas cette caméra
           else callViewer(conn);
         } else {
@@ -1366,7 +1479,9 @@ function initCamera() {
     status(lastStatus);
   }
   function broadcast(msg) { for (const v of viewers.values()) { try { v.conn.send(msg); } catch (e) {} } }
+  const FULL_ONLY = new Set(['switch', 'torch', 'stealth']);
   async function handleCommand(conn, msg) {
+    if (FULL_ONLY.has(msg.type) && conn.__role !== 'full') { conn.send({ type: 'err', msg: 'Action réservée aux accès complets' }); return; }
     try {
       if (msg.type === 'switch') {
         settings.facing = settings.facing === 'user' ? 'environment' : 'user';
@@ -1541,8 +1656,9 @@ function initCamera() {
     else prompt('Copiez ce lien :', viewerUrl());
   });
   $('#cNewKey').addEventListener('click', () => {
-    if (!confirm('Générer une nouvelle clé ? Tous les visionneurs devront rescanner le QR code.')) return;
+    if (!confirm('Générer une nouvelle clé ? Tous les appareils perdront l’accès (y compris ceux ajoutés par un centre) et devront être réappairés.')) return;
     key = hex(16); LS.set('cv.key', key);
+    access = []; saveAccess();
     for (const v of viewers.values()) { try { v.conn.close(); } catch (e) {} }
     renderQR();
   });
@@ -1682,7 +1798,8 @@ function initViewer() {
       if (msg.type === 'updating') { this.setState('wait', 'Mise à jour de la caméra…'); return; }
       if (msg.type === 'ok') {
         this.ver = msg.v;
-        if (msg.role) this.cam.role = msg.role;
+        if (msg.role && msg.role !== this.cam.role) { this.cam.role = msg.role; Carnet.update(this.cam.id, { role: msg.role }); }
+        flushCamOps(this);
         if (msg.v && cmpVer(msg.v, VERSION) > 0 && selfUpdate(msg.v, () => anyToast('Mise à jour de cette page…'))) return;
         if (!msg.v || cmpVer(msg.v, VERSION) < 0) anyToast('« ' + this.name + ' » utilise une ancienne version : elle va se mettre à jour.');
         this.setState('wait', this.wantMedia ? 'Connectée, attente vidéo…' : 'Connectée');
@@ -1694,6 +1811,7 @@ function initViewer() {
         this.setState('err', 'Clé refusée : rescannez le QR code');
       } else if (msg.type === 'info') {
         if (msg.torchOk === false && this === cur) toast('Lampe non disponible sur cette caméra');
+        if (msg.role && msg.role !== this.cam.role) { this.cam.role = msg.role; Carnet.update(this.cam.id, { role: msg.role }); }
       } else if (msg.type === 'err') anyToast(this.name + ' : ' + msg.msg);
       onLinkChange(this);
     }
@@ -1703,7 +1821,13 @@ function initViewer() {
   function startPeer(fixed = true) {
     if (vpeer && !vpeer.destroyed) vpeer.destroy();
     vpeer = new Peer(fixed ? vid : undefined, { debug: 1 });
-    vpeer.on('open', () => { idTries = 0; for (const l of links.values()) l.connect(); });
+    vpeer.on('open', () => {
+      idTries = 0;
+      for (const l of links.values()) l.connect();
+      renderHub();
+      const pend = jget('cv.pendingHub', null);
+      if (pend) hubJoin(pend); else hubSync(false);
+    });
     vpeer.on('call', c => { const l = links.get(c.peer); if (!l) { c.close(); return; } l.onCall(c); });
     vpeer.on('connection', c => onIncoming(c));
     vpeer.on('disconnected', () => setTimeout(() => { if (vpeer && !vpeer.destroyed && vpeer.disconnected) vpeer.reconnect(); }, 2000));
@@ -1712,6 +1836,7 @@ function initViewer() {
         const m = /peer\s+(\S+)/i.exec(e.message || '');
         const l = m && links.get(m[1].replace(/[^\w-]/g, ''));
         if (l) l.onUnavailable();
+        else if (m && hubCalls.has(m[1])) { const f = hubCalls.get(m[1]); hubCalls.delete(m[1]); f(); }
         return;
       }
       if (e.type === 'unavailable-id') { // identifiant encore pris (rechargement rapide, autre onglet)
@@ -1722,8 +1847,223 @@ function initViewer() {
       setTimeout(() => { if (!vpeer || vpeer.destroyed) startPeer(fixed); else if (vpeer.disconnected) vpeer.reconnect(); }, 5000);
     });
   }
-  // Connexions entrantes vers cet appareil (centre, phrase secrète) : complétées dans les versions suivantes
-  function onIncoming(c) { c.on('open', () => setTimeout(() => { try { c.close(); } catch (e) {} }, 1000)); }
+  /* --- Centre : partager ses caméras avec d'autres appareils ---
+     Le centre obtient de chaque caméra une clé propre à chaque appareil membre (droits « complet » ou
+     « regarder seulement »), lui envoie le carnet, et peut lui retirer l'accès caméra par caméra. */
+  const jget = (k, d) => { try { const v = JSON.parse(LS.get(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+  const ROLE_TXT = { full: 'Complet', view: 'Regarder seulement' };
+  const members = () => jget('cv.members', []);
+  function saveMembers(l) { LS.set('cv.members', JSON.stringify(l)); renderHub(); }
+  function saveMember(mem) { const l = members(), i = l.findIndex(x => x.mid === mem.mid); if (i >= 0) l[i] = mem; else l.push(mem); saveMembers(l); }
+  function newInvite(role) {
+    const t = hex(12), l = jget('cv.invites', []).filter(i => i.exp > Date.now());
+    l.push({ t, role: role === 'full' ? 'full' : 'view', exp: Date.now() + 86400000 });
+    LS.set('cv.invites', JSON.stringify(l));
+    return t;
+  }
+  function takeInvite(t) { // une invitation ne sert qu'une fois
+    const l = jget('cv.invites', []), i = l.find(x => x.t === t && x.exp > Date.now());
+    LS.set('cv.invites', JSON.stringify(l.filter(x => x !== i && x.exp > Date.now())));
+    return i || null;
+  }
+  // Opérations sur les clés des caméras : tout de suite si la caméra est connectée, sinon à la prochaine connexion
+  function camOp(camId, op, args) {
+    const l = links.get(camId);
+    const queue = () => { const q = jget('cv.camops', []); q.push({ cam: camId, op, args }); LS.set('cv.camops', JSON.stringify(q)); };
+    if (l && l.conn && l.conn.open && l.cam.role === 'full') l.rpc(op, args).catch(queue); else queue();
+  }
+  async function flushCamOps(l) {
+    const q = jget('cv.camops', []), mine = q.filter(x => x.cam === l.cam.id);
+    if (!mine.length || l.cam.role !== 'full') return;
+    const left = q.filter(x => x.cam !== l.cam.id);
+    for (const o of mine) { try { await l.rpc(o.op, o.args); } catch (e) { left.push(o); } }
+    LS.set('cv.camops', JSON.stringify(left));
+  }
+  async function camsForMember(mem) {
+    const out = [];
+    for (const l of links.values()) {
+      if (l.cam.role !== 'full') continue; // on ne partage que ce qu'on contrôle
+      let e = mem.keys[l.cam.id];
+      if (!e && l.conn && l.conn.open) {
+        try { const r = await l.rpc('key_add', { role: mem.role, label: mem.name, by: devName() }); e = mem.keys[l.cam.id] = { k: r.k, role: mem.role }; } catch (er) {}
+      }
+      if (e) out.push({ id: l.cam.id, k: e.k, name: l.name, role: mem.role });
+    }
+    return out;
+  }
+  function removeMember(mid) {
+    const mem = members().find(x => x.mid === mid);
+    if (!mem) return;
+    for (const [camId, e] of Object.entries(mem.keys || {})) camOp(camId, 'key_del', { k: e.k });
+    saveMembers(members().filter(x => x.mid !== mid));
+  }
+  function setMemberRole(mid, role) {
+    const mem = members().find(x => x.mid === mid);
+    if (!mem) return;
+    mem.role = role;
+    for (const [camId, e] of Object.entries(mem.keys || {})) { e.role = role; camOp(camId, 'key_set', { k: e.k, role }); }
+    saveMember(mem);
+  }
+  // Connexions entrantes : appareils membres de ce centre
+  function onIncoming(c) {
+    setTimeout(() => { try { c.close(); } catch (e) {} }, 60000);
+    c.on('data', async m => {
+      if (!m || typeof m !== 'object') return;
+      if (m.type === 'hub-join') {
+        const inv = takeInvite(String(m.token || ''));
+        if (!inv) { c.send({ type: 'hub-denied', why: 'Invitation invalide, déjà utilisée ou expirée.' }); return; }
+        const old = members().find(x => x.mid === m.mid);
+        if (old) removeMember(old.mid); // l'appareil rejoint à nouveau : ses anciennes clés sont retirées
+        const mem = { mid: String(m.mid), name: String(m.dev || 'Appareil').slice(0, 30), role: inv.role, mk: hex(16), keys: {}, added: Date.now(), last: Date.now() };
+        saveMember(mem);
+        const cams = await camsForMember(mem);
+        saveMember(mem);
+        c.send({ type: 'hub-welcome', mk: mem.mk, hub: { id: vid, name: devName() }, role: mem.role, cams });
+        anyToast('👥 « ' + mem.name + ' » a rejoint ce centre');
+      } else if (m.type === 'hub-sync' || m.type === 'hub-leave') {
+        const mem = members().find(x => x.mid === m.mid && x.mk === m.mk);
+        if (!mem) { c.send({ type: 'hub-denied', why: 'Cet appareil a été retiré du centre.' }); return; }
+        if (m.type === 'hub-leave') { removeMember(mem.mid); c.send({ type: 'hub-left' }); anyToast('👥 « ' + mem.name + ' » a quitté ce centre'); return; }
+        if (m.dev) mem.name = String(m.dev).slice(0, 30);
+        mem.last = Date.now();
+        const cams = await camsForMember(mem);
+        saveMember(mem);
+        c.send({ type: 'hub-carnet', hub: { id: vid, name: devName() }, role: mem.role, cams });
+      }
+    });
+  }
+  function renderHub() {
+    const box = $('#hubMembers'), l = members();
+    $('#phRole').value = LS.get('cv.phraseRole') || 'view';
+    const fixed = vpeer && vpeer.id === vid;
+    $('#hubWarn').classList.toggle('hidden', !vpeer || !vpeer.open || fixed);
+    box.innerHTML = l.length ? '' : '<div class="small" style="margin-top:6px">Aucun appareil invité pour l’instant.</div>';
+    l.forEach(mem => {
+      const el = document.createElement('div');
+      el.className = 'acc';
+      const n = Object.keys(mem.keys || {}).length;
+      el.innerHTML = `<div class="an"><b>${esc(mem.name)}</b><span class="small">${n} caméra${n > 1 ? 's' : ''} · synchro ${fmtDate(mem.last || mem.added)}</span></div>
+        <select><option value="full">Complet</option><option value="view">Regarder seulement</option></select><button class="danger" title="Retirer cet appareil">✕</button>`;
+      const sel = el.querySelector('select');
+      sel.value = mem.role;
+      sel.onchange = () => setMemberRole(mem.mid, sel.value);
+      el.querySelector('button').onclick = () => {
+        if (!confirm(`Retirer « ${mem.name} » du centre ? Il perdra l’accès à toutes vos caméras.`)) return;
+        removeMember(mem.mid);
+        anyToast('Accès retiré. Les caméras éteintes le retireront à leur prochaine connexion.');
+      };
+      box.appendChild(el);
+    });
+    // Côté membre
+    const h = jget('cv.hub', null);
+    $('#memIn').classList.toggle('hidden', !h);
+    $('#memOut').classList.toggle('hidden', !!h);
+    if (h) $('#memInfo').textContent = `Membre du centre « ${h.name || '?'} » · droits : ${ROLE_TXT[h.role] || '?'} · synchro ${h.last ? fmtDate(h.last) : 'jamais'}`;
+  }
+  // Invitation (QR + lien, valable 24 h, une seule fois)
+  function showInvite() {
+    const role = $('#invRole').value;
+    const u = new URL('./', location.href);
+    u.hash = 'hub=' + vid + '&ht=' + newInvite(role) + '&hn=' + encodeURIComponent(devName());
+    $('#invLink').textContent = u.href;
+    try { const q = qrcode(0, 'M'); q.addData(u.href); q.make(); $('#invQr').src = q.createDataURL(6, 2); }
+    catch (e) { $('#invQr').removeAttribute('src'); }
+    return u.href;
+  }
+  $('#hubInvite').addEventListener('click', () => {
+    if (!vpeer || vpeer.id !== vid) { alert('Le centre n’est pas disponible pour l’instant (connexion en cours, ou TeleCam ouvert dans un autre onglet).'); return; }
+    $('#pInvite').classList.remove('hidden'); showInvite();
+  });
+  $('#invRole').addEventListener('change', showInvite);
+  $('#invCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#invLink').textContent); setLabel($('#invCopy'), 'Copié ✓'); } catch (e) { prompt('Lien d’invitation :', $('#invLink').textContent); } });
+  $('#invShare').addEventListener('click', () => { const url = $('#invLink').textContent; if (navigator.share) navigator.share({ title: 'TeleCam – invitation', url }).catch(() => {}); else prompt('Lien d’invitation :', url); });
+  $('#phRole').addEventListener('change', e => LS.set('cv.phraseRole', e.target.value));
+
+  /* --- Membre d'un centre --- */
+  function hubTalk(hubId, first, onMsg) { // petite conversation avec le centre
+    if (!vpeer || !vpeer.open) { onMsg({ type: 'hub-offline' }); return; }
+    const c = vpeer.connect(hubId, { reliable: true });
+    let done = false;
+    const end = m => { if (done) return; done = true; clearTimeout(to); onMsg(m); setTimeout(() => { try { c.close(); } catch (e) {} }, 500); };
+    const to = setTimeout(() => end({ type: 'hub-offline' }), 20000);
+    hubCalls.set(hubId, () => end({ type: 'hub-offline' }));
+    c.on('open', () => c.send(first));
+    c.on('data', m => { if (m && typeof m === 'object' && m.type && m.type.startsWith('hub-')) end(m); });
+  }
+  const hubCalls = new Map(); // pour réagir vite si le centre est hors ligne
+  function applyHub(cams) {
+    const ids = new Set(cams.map(c => c.id));
+    const l = Carnet.all().filter(c => c.src !== 'hub' || ids.has(c.id));
+    for (const c of cams) {
+      const e = l.find(x => x.id === c.id);
+      if (e && e.src !== 'hub') continue; // une caméra appairée directement garde sa propre clé
+      if (e) Object.assign(e, { k: c.k, role: c.role, name: c.name || e.name });
+      else l.push({ id: c.id, k: c.k, name: c.name || '', role: c.role, src: 'hub', added: Date.now() });
+    }
+    Carnet.save(l);
+    syncLinks();
+  }
+  function hubJoin(p) {
+    LS.del('cv.pendingHub');
+    $('#hjStatus').textContent = 'Connexion au centre « ' + (p.name || '?') + ' »…';
+    hubTalk(p.id, { type: 'hub-join', token: p.t, mid: vid, dev: devName() }, m => {
+      if (m.type === 'hub-welcome') {
+        LS.set('cv.hub', JSON.stringify({ id: p.id, mk: m.mk, name: (m.hub && m.hub.name) || p.name, role: m.role, last: Date.now() }));
+        applyHub(m.cams || []);
+        $('#hjStatus').textContent = '';
+        anyToast('👥 Centre rejoint : ' + (m.cams || []).length + ' caméra(s) reçue(s)');
+      } else if (m.type === 'hub-denied') { $('#hjStatus').textContent = m.why || 'Refusé par le centre.'; }
+      else $('#hjStatus').textContent = 'Centre injoignable : TeleCam doit y être ouvert.';
+      renderHub();
+    });
+  }
+  function hubSync(manual) {
+    const h = jget('cv.hub', null);
+    if (!h) return;
+    hubTalk(h.id, { type: 'hub-sync', mid: vid, mk: h.mk, dev: devName() }, m => {
+      if (m.type === 'hub-carnet') {
+        Object.assign(h, { last: Date.now(), role: m.role, name: (m.hub && m.hub.name) || h.name });
+        LS.set('cv.hub', JSON.stringify(h));
+        applyHub(m.cams || []);
+        if (manual) anyToast('Synchronisé avec « ' + h.name + ' »');
+      } else if (m.type === 'hub-denied') leaveHub(m.why);
+      else if (manual) anyToast('Centre injoignable pour l’instant');
+      renderHub();
+    });
+  }
+  function leaveHub(why) {
+    LS.del('cv.hub');
+    Carnet.save(Carnet.all().filter(c => c.src !== 'hub'));
+    syncLinks();
+    renderHub();
+    if (why) alert(why);
+  }
+  $('#memSync').addEventListener('click', () => hubSync(true));
+  $('#memLeave').addEventListener('click', () => {
+    const h = jget('cv.hub', null);
+    if (!h || !confirm(`Quitter le centre « ${h.name} » ? Les caméras qu’il vous a partagées disparaîtront de cet appareil.`)) return;
+    hubTalk(h.id, { type: 'hub-leave', mid: vid, mk: h.mk }, () => {});
+    leaveHub();
+  });
+  $('#hjBtn').addEventListener('click', async () => {
+    const ph = $('#hjPhrase').value.trim();
+    if (normPhrase(ph).length < 6) { $('#hjStatus').textContent = 'Phrase trop courte.'; return; }
+    if (!vpeer || !vpeer.open) { $('#hjStatus').textContent = 'Connexion en cours, réessayez dans un instant.'; return; }
+    const rd = await derivePhrase(ph);
+    $('#hjStatus').textContent = 'Recherche du centre…';
+    const c = vpeer.connect(rd.rid, { reliable: true });
+    let done = false;
+    const to = setTimeout(() => { if (!done) $('#hjStatus').textContent = 'Centre introuvable : vérifiez la phrase et que TeleCam y est ouvert avec la phrase activée.'; }, 20000);
+    c.on('open', () => c.send({ type: 'member-join', proof: rd.proof }));
+    c.on('data', m => {
+      if (!m || done) return;
+      done = true; clearTimeout(to);
+      setTimeout(() => { try { c.close(); } catch (e) {} }, 300);
+      if (m.type === 'hub-invite') { $('#hjPhrase').value = ''; hubJoin({ id: m.hub, t: m.t, name: m.hn }); }
+      else $('#hjStatus').textContent = m.why || 'Refusé.';
+    });
+  });
+  setInterval(() => { if (document.visibilityState === 'visible') hubSync(false); }, 300000);
 
   /* --- Synchronisation carnet ↔ liaisons --- */
   function syncLinks() {
@@ -1779,6 +2119,7 @@ function initViewer() {
       $('#bStealth').title = l.stealth ? 'Mode discret actif : toucher pour rallumer l’aperçu de la caméra' : 'Passer la caméra en mode discret (écran noir)';
       $('#bTorch').classList.toggle('on', l.torch);
       $('#mTitle').textContent = 'Médias · ' + l.name;
+      document.body.classList.toggle('role-view', l.cam.role === 'view');
       showVersions();
     }
   }
@@ -1854,6 +2195,12 @@ function initViewer() {
     p.on('open', () => { rdvTries = 0; phStatus('✓ Prêt : une caméra peut rejoindre cet appareil avec cette phrase.'); });
     p.on('connection', c => {
       c.on('data', m => {
+        if (m && m.type === 'member-join') { // un appareil veut rejoindre ce centre
+          if (m.proof !== rd.proof) { c.send({ type: 'hub-denied', why: 'Phrase refusée.' }); return; }
+          if (!vpeer || vpeer.id !== vid) { c.send({ type: 'hub-denied', why: 'Centre momentanément indisponible, réessayez.' }); return; }
+          c.send({ type: 'hub-invite', hub: vid, t: newInvite(LS.get('cv.phraseRole') || 'view'), hn: devName() });
+          return;
+        }
         if (!m || m.type !== 'join') return;
         if (m.proof !== rd.proof || !m.id || !m.k) { c.send({ type: 'join-denied' }); setTimeout(() => c.close(), 500); return; }
         Carnet.add({ id: String(m.id), k: String(m.k), name: String(m.n || '').slice(0, 30) });
@@ -1901,9 +2248,8 @@ function initViewer() {
   /* --- Ajout de caméras --- */
   $('#vScanBtn').addEventListener('click', scanAndPair);
   $('#vLinkBtn').addEventListener('click', () => {
-    const c = parseCreds($('#vLinkInput').value.trim());
-    if (!c) { alert('Lien invalide.'); return; }
-    Carnet.add(c); LS.set('cv.cur', c.id); location.reload();
+    if (!takeLink($('#vLinkInput').value.trim())) { alert('Lien invalide.'); return; }
+    location.reload();
   });
 
   /* --- Rotation (mémorisée par caméra) --- */
@@ -2012,6 +2358,7 @@ function initViewer() {
     $('#vVersions').textContent = `Cette page : v${VERSION}` + (cur ? ` · « ${cur.name} » : ${cur.ver ? 'v' + cur.ver : 'non connectée'}` : '');
   }
   $('#bCfg').addEventListener('click', () => {
+    if (cur && cur.cam.role === 'view') { $('#hCfg').click(); return; } // regarder seulement : pas de réglages caméra
     $('#devCamOnly').classList.remove('hidden');
     openSettings(async () => {
       if (!video.videoWidth) return null;
@@ -2057,6 +2404,7 @@ function initViewer() {
   else show('#vHome');
   startPeer(true);
   startRdv();
+  renderHub();
 }
 
 /* =====================================================================
@@ -2064,13 +2412,7 @@ function initViewer() {
    ===================================================================== */
 (function boot() {
   // Lien d'appairage (QR code) : enregistre la caméra et passe en visionnage
-  const creds = parseCreds(location.hash);
-  if (creds) {
-    Carnet.add(creds);
-    LS.set('cv.cur', creds.id);
-    LS.set('cv.mode', 'view');
-    history.replaceState(null, '', location.pathname); // la clé disparaît de la barre d'adresse
-  }
+  if (takeLink(location.hash)) history.replaceState(null, '', location.pathname); // la clé disparaît de la barre d'adresse
   // ?mode=cam ou ?mode=view (ancien lien camera.html, favoris)
   const qm = new URLSearchParams(location.search).get('mode');
   if (qm === 'cam' || qm === 'view') { LS.set('cv.mode', qm); history.replaceState(null, '', location.pathname); }
@@ -2078,11 +2420,7 @@ function initViewer() {
   document.querySelectorAll('#choose .choice').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
   // Lien d'appairage ouvert alors que la page est déjà affichée (seul le « # » change) : on l'ajoute aussi
   window.addEventListener('hashchange', () => {
-    const c = parseCreds(location.hash);
-    if (!c) return;
-    Carnet.add(c);
-    LS.set('cv.cur', c.id);
-    LS.set('cv.mode', 'view');
+    if (!takeLink(location.hash)) return;
     history.replaceState(null, '', location.pathname);
     location.reload();
   });

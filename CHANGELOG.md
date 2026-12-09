@@ -2,6 +2,14 @@
 
 Toutes les versions sont publiées sur https://gregzero.github.io/CamVeille/ (branche `main`).
 
+## 0.6.0 — 2026-12-09
+- **Centre** : un appareil qui regarde peut **partager toutes ses caméras** (« Inviter un appareil » : QR code ou lien valable 24 h, une seule fois ; ou phrase secrète). Le nouvel appareil reçoit le carnet complet et se synchronise ensuite (ajouts, renommages, retraits).
+- **Droits par appareil** : chaque appareil invité reçoit de chaque caméra **sa propre clé**, « complet » ou « regarder seulement » (direct et consultation des médias, sans réglages, commandes ni suppression). Les droits sont **appliqués par la caméra elle-même**.
+- **Révocation** : retirer un appareil du centre (ou changer ses droits) agit immédiatement sur les caméras allumées, et à leur prochaine connexion pour les autres.
+- Sur chaque caméra, carte **« Accès à cette caméra »** : qui a accès, via quel centre, dernière visite ; changer les droits ou retirer un accès. « Nouvelle clé » retire désormais tous les accès.
+- « Rejoindre un centre » (QR d'invitation ou phrase), « Synchroniser », « Quitter le centre ».
+- Petits textes : les mots ne sont plus coupés au milieu.
+
 ## 0.5.1 — 2026-12-09
 - **Appairage par phrase secrète** : l'appareil qui regarde peut activer une phrase permanente (générée, ex. `tigre-lune-riviere-4271`, ou choisie) ; une caméra la tape dans « Rejoindre un appareil qui regarde » et s'ajoute à son carnet, sans QR code.
 - La phrase ne circule jamais : elle sert à calculer (SHA-256) une adresse de rendez-vous et une preuve. Majuscules, accents et séparateurs sont ignorés à la saisie.
