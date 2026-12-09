@@ -1,7 +1,7 @@
 {
-  "name": "CamVeille",
-  "short_name": "CamVeille",
-  "description": "Vieux téléphone transformé en webcam discrète",
+  "name": "TeleCam",
+  "short_name": "TeleCam",
+  "description": "Téléphones et PC transformés en caméras discrètes",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

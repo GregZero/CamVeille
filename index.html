@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>CamVeille 0.3.11</title>
+<title>TeleCam 0.4.0</title>
 <style>
 :root{color-scheme:dark;--bg:#111;--fg:#eee;--muted:#888;--card:#1c1c1f;--field:#2a2a2e;--line:#444;--acc:#2f6fed;--onacc:#fff;--sec:#33343a;--bar:#18181b;--btn:#2a2a2e;--rec:#e24b4a;--stage:#000}
 :root[data-theme=oled]{--bg:#000;--fg:#d6d6d6;--muted:#7a7a7a;--card:#0c0c0c;--field:#151515;--line:#2a2a2a;--acc:#2fbf71;--onacc:#000;--sec:#1a1a1a;--bar:#000;--btn:#111;--stage:#000}
@@ -148,15 +148,21 @@ button:disabled{opacity:.4}
 
 <!-- ===== Choix du mode ===== -->
 <div id="choose" class="page hidden">
-  <h1>CamVeille <small id="ver1"></small></h1>
-  <button class="choice" data-mode="cam">📹 Cet appareil est la caméra<span>Le vieux téléphone qui filme, enregistre et détecte les mouvements</span></button>
+  <h1>TeleCam <small id="ver1"></small></h1>
+  <button class="choice" data-mode="cam">📹 Cet appareil est la caméra<span>Téléphone ou PC qui filme, enregistre et détecte les mouvements</span></button>
   <button class="choice sec" data-mode="view">👁 Regarder une caméra<span>Téléphone ou PC : direct, enregistrement, médias, réglages</span></button>
   <div class="small">Le choix est mémorisé sur cet appareil. Il peut être changé à tout moment.</div>
 </div>
 
 <!-- ===== Mode caméra ===== -->
 <div id="cam" class="page hidden">
-  <h1>CamVeille · Caméra <small id="ver2"></small></h1>
+  <h1>TeleCam · <span id="cName"></span> <small id="ver2"></small></h1>
+  <div class="card" id="cNameCard">
+    <label for="cNameInput">Nom de cette caméra</label>
+    <input id="cNameInput" maxlength="30" autocomplete="off">
+    <div class="row" id="cNameSugg"></div>
+    <div class="small" style="margin-top:6px">Il permet de la reconnaître parmi plusieurs caméras. Modifiable à tout moment, ici ou à distance.</div>
+  </div>
   <div class="card">
     <label for="cFacing">Caméra</label>
     <select id="cFacing"><option value="environment">Arrière</option><option value="user">Avant</option></select>
@@ -173,7 +179,7 @@ button:disabled{opacity:.4}
     <div class="small" id="cWatch" style="margin-bottom:8px"></div>
     <button id="cStealthBtn" class="big" data-ic="spy">Mode discret (écran noir)</button>
     <div id="cInstallBox" class="card hidden" style="margin-top:12px">
-      <div>Pour un écran noir <b>sans la barre du navigateur</b>, même activé à distance : installez CamVeille comme une application, puis lancez-la depuis son icône.</div>
+      <div>Pour un écran noir <b>sans la barre du navigateur</b>, même activé à distance : installez TeleCam comme une application, puis lancez-la depuis son icône.</div>
       <div class="row"><button id="cInstall" class="hidden" data-ic="install">Installer l'application</button></div>
       <div class="small" id="cInstallHint" style="margin-top:6px">Firefox : menu ⋮ → « Ajouter à l'écran d'accueil » (ou « Installer »). Chrome : menu ⋮ → « Installer l'application ».</div>
     </div>
@@ -206,12 +212,12 @@ button:disabled{opacity:.4}
 
 <!-- ===== Mode visionnage : appairage ===== -->
 <div id="vSetup" class="page hidden">
-  <h1>CamVeille · Visionnage <small id="ver3"></small></h1>
+  <h1>TeleCam · Visionnage <small id="ver3"></small></h1>
   <div class="card">
     <p>Aucune caméra enregistrée sur cet appareil.</p>
-    <p>Le vieux téléphone doit être en mode caméra et afficher son QR code. Il suffit de faire l'appairage <b>une seule fois</b>.</p>
+    <p>La caméra doit être démarrée et afficher son QR code. Il suffit de faire l'appairage <b>une seule fois</b>.</p>
     <button id="vScanBtn" class="big" data-ic="scan">Scanner le QR code</button>
-    <p class="small" style="margin-top:14px">Sans caméra : envoyez-vous le lien (bouton « Partager » sur le vieux téléphone) et collez-le ici.</p>
+    <p class="small" style="margin-top:14px">Sans caméra : envoyez-vous le lien (bouton « Partager » sur la caméra) et collez-le ici.</p>
     <input id="vLinkInput" placeholder="https://…#id=…&k=…">
     <div class="row"><button id="vLinkBtn">Enregistrer la caméra</button></div>
   </div>
@@ -234,8 +240,8 @@ button:disabled{opacity:.4}
     <button id="bSound" title="Son" class="hidden" data-ic="mute" data-lb="Son"></button>
     <button id="bFull" title="Plein écran" data-ic="max" data-lb="Plein"></button>
     <button id="bRot" title="Pivoter l'image (portrait / paysage)" data-ic="rotate" data-lb="Pivoter"></button>
-    <button id="bStealth" title="Mode discret du vieux téléphone (écran noir)" data-ic="spy" data-lb="Discret"></button>
-    <button id="bMedia" title="Médias enregistrés sur le vieux téléphone" data-ic="media" data-lb="Médias"></button>
+    <button id="bStealth" title="Mode discret de la caméra (écran noir)" data-ic="spy" data-lb="Discret"></button>
+    <button id="bMedia" title="Médias enregistrés sur la caméra" data-ic="media" data-lb="Médias"></button>
     <button id="bCfg" title="Réglages" data-ic="cfg" data-lb="Réglages"></button>
   </div>
 </div>
@@ -277,6 +283,10 @@ button:disabled{opacity:.4}
 
 <template id="tplSettings">
   <div class="card">
+    <h3>📛 Nom de la caméra</h3>
+    <input data-k="name" maxlength="30" placeholder="Salon, Entrée, Garage…">
+  </div>
+  <div class="card">
     <h3>🏃 Détection de mouvement</h3>
     <div class="fld"><label>Activée</label><input type="checkbox" data-k="motion.on"></div>
     <div class="fld"><label>Sensibilité (1 à 10)</label><input type="range" min="1" max="10" step="1" data-k="motion.sens"></div>
@@ -303,7 +313,7 @@ button:disabled{opacity:.4}
     <div class="fld"><label>À</label><input type="time" data-k="hours.to"></div>
   </div>
   <div class="card">
-    <h3>💾 Stockage sur le vieux téléphone</h3>
+    <h3>💾 Stockage sur la caméra</h3>
     <div class="small" data-usage></div>
     <div class="fld"><label>Taille maximale (Mo, 0 = sans limite)</label><input type="number" min="0" max="100000" data-k="storage.maxMB"></div>
     <div class="fld"><label>Conserver (jours, 0 = sans limite)</label><input type="number" min="0" max="3650" data-k="storage.days"></div>
@@ -314,7 +324,7 @@ button:disabled{opacity:.4}
 
 <!-- ===== Panneau médias ===== -->
 <div id="pMedia" class="panel hidden">
-  <header><button class="sec" data-close>←</button><h2>Médias du vieux téléphone</h2><button class="sec" id="mRefresh">↻</button></header>
+  <header><button class="sec" data-close>←</button><h2 id="mTitle">Médias de la caméra</h2><button class="sec" id="mRefresh">↻</button></header>
   <div class="body">
     <div class="small" id="mUsage"></div>
     <div class="row">
@@ -358,7 +368,7 @@ button:disabled{opacity:.4}
 <div id="scan" class="hidden">
   <video id="scanVideo" autoplay muted playsinline></video>
   <div id="scanFrame"></div>
-  <div id="scanMsg">Visez le QR code affiché sur le vieux téléphone</div>
+  <div id="scanMsg">Visez le QR code affiché sur la caméra</div>
   <button class="sec" id="scanCancel">Annuler</button>
 </div>
 
@@ -366,7 +376,7 @@ button:disabled{opacity:.4}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION = '0.3.11';
+const VERSION = '0.4.0';
 const $ = s => document.querySelector(s);
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -379,8 +389,8 @@ const hex = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.to
 function parseCreds(str) {
   const i = str.indexOf('#');
   const p = new URLSearchParams(i >= 0 ? str.slice(i + 1) : str);
-  const id = p.get('id'), k = p.get('k');
-  return id && k ? { id, k } : null;
+  const id = p.get('id'), k = p.get('k'), name = p.get('n') || '';
+  return id && k ? { id, k, name } : null;
 }
 /* ---------- Lecteur de QR code ----------
    Lecteur intégré du navigateur (Chrome Android, macOS) sinon bibliothèque jsQR chargée à la demande. */
@@ -404,7 +414,7 @@ async function scanQR() {
   if (!detector) await loadJsQR();
   const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
   const ov = $('#scan'), v = $('#scanVideo');
-  $('#scanMsg').textContent = 'Visez le QR code affiché sur le vieux téléphone';
+  $('#scanMsg').textContent = 'Visez le QR code affiché sur la caméra';
   v.srcObject = stream;
   ov.classList.remove('hidden');
   v.play().catch(() => {});
@@ -439,7 +449,7 @@ async function scanQR() {
           }
           if (txt) {
             if (parseCreds(txt)) { if (navigator.vibrate) navigator.vibrate(80); return finish(txt); }
-            $('#scanMsg').textContent = 'Ce QR code n’est pas un lien CamVeille';
+            $('#scanMsg').textContent = 'Ce QR code n’est pas un lien TeleCam';
           }
         }
       } catch (e) {}
@@ -556,7 +566,7 @@ applyLook();
 const isApp = matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches;
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; const b = $('#cInstall'); if (b) b.classList.remove('hidden'); });
-window.addEventListener('appinstalled', () => { installEvt = null; const h = $('#cInstallHint'); if (h) h.textContent = '✓ Installée : fermez cette page et lancez CamVeille depuis son icône.'; $('#cInstall').classList.add('hidden'); });
+window.addEventListener('appinstalled', () => { installEvt = null; const h = $('#cInstallHint'); if (h) h.textContent = '✓ Installée : fermez cette page et lancez TeleCam depuis son icône.'; $('#cInstall').classList.add('hidden'); });
 
 /* ---------- Mise à jour automatique ----------
    Les deux appareils comparent leur version à la connexion : le plus ancien se recharge. */
@@ -596,7 +606,7 @@ const setPath = (o, p, v) => { const ks = p.split('.'), last = ks.pop(); ks.redu
 async function openSettings(snapFn, rot = 0) {
   $('#pSettings').classList.remove('hidden');
   const box = $('#sForm');
-  box.innerHTML = '<div class="card">Chargement des réglages du vieux téléphone…</div>';
+  box.innerHTML = '<div class="card">Chargement des réglages de la caméra…</div>';
   let res;
   try { res = await backend.getCfg(); }
   catch (e) { box.innerHTML = '<div class="card">Réglages indisponibles : ' + esc(e.message) + '</div>'; return; }
@@ -742,7 +752,7 @@ function forget(names) {
   updateSel();
 }
 async function delMedia(it) {
-  if (!confirm('Supprimer ce média du vieux téléphone ?')) return false;
+  if (!confirm('Supprimer ce média de la caméra ?')) return false;
   try { await backend.del([it.name]); }
   catch (e) { alert('Échec : ' + e.message); return false; }
   forget([it.name]);
@@ -757,7 +767,7 @@ async function batchDownload() {
     const it = items[k];
     try {
       const blob = await backend.get(it.name, got => { $('#mBatch').textContent = `⬇ ${k + 1}/${items.length} · ${Math.min(100, Math.round(got / it.size * 100))} %`; });
-      download(blob, 'camveille_' + it.name);
+      download(blob, 'telecam_' + it.name);
       ok++;
       await sleep(400); // laisse le navigateur enregistrer chaque fichier
     } catch (e) { $('#mBatch').textContent = `Erreur sur ${it.name} : ${e.message}`; await sleep(1500); }
@@ -768,7 +778,7 @@ async function batchDownload() {
 async function batchDelete() {
   const names = mItems.filter(i => sel.has(i.name)).map(i => i.name);
   if (!names.length || busy) return;
-  if (!confirm(`Supprimer ${names.length} média${names.length > 1 ? 's' : ''} du vieux téléphone ? C'est définitif.`)) return;
+  if (!confirm(`Supprimer ${names.length} média${names.length > 1 ? 's' : ''} de la caméra ? C'est définitif.`)) return;
   busy = true; updateSel();
   try { await backend.del(names); forget(names); $('#mBatch').textContent = `🗑 ${names.length} supprimé${names.length > 1 ? 's' : ''}`; }
   catch (e) { alert('Échec : ' + e.message); }
@@ -806,10 +816,10 @@ async function viewMedia(it, dl) {
   vw.blob = blob;
   vw.url = URL.createObjectURL(blob);
   $('#vwContent').innerHTML = it.kind === 'photo' ? `<img src="${vw.url}" alt="">` : `<video src="${vw.url}" controls autoplay playsinline></video>`;
-  if (dl) download(blob, 'camveille_' + it.name);
+  if (dl) download(blob, 'telecam_' + it.name);
 }
 $('#vwClose').addEventListener('click', closeView);
-$('#vwDl').addEventListener('click', () => { if (vw.blob) download(vw.blob, 'camveille_' + vw.it.name); });
+$('#vwDl').addEventListener('click', () => { if (vw.blob) download(vw.blob, 'telecam_' + vw.it.name); });
 $('#vwDel').addEventListener('click', async () => { if (vw.it && await delMedia(vw.it)) closeView(); });
 $('#mRefresh').addEventListener('click', refreshMedia);
 $('#mMore').addEventListener('click', showMoreMedia);
@@ -817,7 +827,7 @@ $('#mPhoto').addEventListener('click', async () => {
   try { await backend.capture('photo'); setTimeout(refreshMedia, 800); } catch (e) { alert('Échec : ' + e.message); }
 });
 $('#mClip').addEventListener('click', async () => {
-  try { await backend.capture('clip'); alert('Clip lancé sur le vieux téléphone. Il apparaîtra dans la liste une fois terminé.'); } catch (e) { alert('Échec : ' + e.message); }
+  try { await backend.capture('clip'); alert('Clip lancé sur la caméra. Il apparaîtra dans la liste une fois terminé.'); } catch (e) { alert('Échec : ' + e.message); }
 });
 
 function show(id) { ['#choose', '#cam', '#vSetup', '#vApp'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
@@ -842,10 +852,12 @@ function initCamera() {
   const RES = { '480': [640, 480], '720': [1280, 720], '1080': [1920, 1080] };
   let stream = null, peer = null, wakeLock = null, torchOn = false, started = false, stealth = false;
   const viewers = new Map(); // peerId -> { conn, call }
+  let camSuspended = false;
   const proc = $('#cProc'); // vidéo invisible servant aux photos et à la détection (même en mode discret)
 
   /* --- Réglages de surveillance --- */
   const CFG_DEF = {
+    name: '',
     storage: { maxMB: 2000, days: 7 },
     hours: { on: false, from: '22:00', to: '07:00' },
     sched: { on: false, photoMin: 0, clipMin: 0, clipSec: 30 },
@@ -868,12 +880,23 @@ function initCamera() {
     if (c.motion.zone.x + c.motion.zone.w > 1) c.motion.zone.w = 1 - c.motion.zone.x;
     if (c.motion.zone.y + c.motion.zone.h > 1) c.motion.zone.h = 1 - c.motion.zone.y;
     for (const k of ['from', 'to']) if (!/^\d{2}:\d{2}$/.test(c.hours[k])) c.hours[k] = CFG_DEF.hours[k];
+    c.name = String((src && src.name) || '').replace(/\s+/g, ' ').trim().slice(0, 30);
     return c;
+  }
+  // Nom affiché : choisi par l'utilisateur, sinon unique d'après l'identifiant (ex. « Caméra 4F2A »)
+  const defaultName = () => 'Caméra ' + camId.slice(-4).toUpperCase();
+  const camName = () => cfg.name || defaultName();
+  function showName() {
+    $('#cName').textContent = camName();
+    $('#cNameInput').value = cfg.name;
+    $('#cNameInput').placeholder = defaultName();
   }
   let cfg = CFG_DEF;
   try { cfg = mergeCfg(JSON.parse(LS.get('cv.cfg') || '{}')); } catch (e) { cfg = mergeCfg({}); }
   function applyCfg(c) {
+    const oldName = camName();
     cfg = mergeCfg(c);
+    if (camName() !== oldName) { showName(); if (started) { try { renderQR(); } catch (e) {} } broadcast({ type: 'info', name: camName() }); }
     LS.set('cv.cfg', JSON.stringify(cfg));
     prevFrame = null;
     updateWatch();
@@ -1110,6 +1133,15 @@ function initCamera() {
   $('#cCfgBtn').addEventListener('click', () => openSettings(async () => { const c = frameCanvas(480); return c ? c.toDataURL('image/jpeg', 0.7) : null; }));
   Store.init().catch(e => { $('#cWatch').textContent = '⚠ Stockage indisponible : ' + e.message; });
 
+  showName();
+  ['Salon', 'Entrée', 'Cuisine', 'Garage', 'Chambre', 'Bureau', 'Jardin'].forEach(n => {
+    const b = document.createElement('button');
+    b.className = 'sec'; b.textContent = n; b.style.padding = '6px 12px';
+    b.onclick = () => { $('#cNameInput').value = n; saveName(); };
+    $('#cNameSugg').appendChild(b);
+  });
+  function saveName() { applyCfg(Object.assign({}, cfg, { name: $('#cNameInput').value })); }
+  $('#cNameInput').addEventListener('change', saveName);
   $('#cFacing').value = settings.facing;
   $('#cRes').value = settings.res;
   $('#cAudio').value = settings.audio ? '1' : '0';
@@ -1141,7 +1173,12 @@ function initCamera() {
     proc.play().catch(() => {});
     prevFrame = null; warmUntil = Date.now() + 3000; // laisse l'exposition se stabiliser
     const vt = stream.getVideoTracks()[0];
-    if (vt) vt.addEventListener('ended', () => setTimeout(recoverCamera, 1000));
+    if (vt) {
+      vt.addEventListener('ended', () => setTimeout(recoverCamera, 1000));
+      vt.addEventListener('mute', () => setSuspended(true));
+      vt.addEventListener('unmute', () => setSuspended(false));
+    }
+    setSuspended(false);
     for (const v of viewers.values()) replaceTracks(v.call);
   }
   function replaceTracks(call) {
@@ -1202,7 +1239,7 @@ function initCamera() {
         if (msg.type === 'auth' && msg.k === key) {
           authed = true; clearTimeout(timer);
           if (msg.v && cmpVer(msg.v, VERSION) > 0) camUpdate(msg.v); // le visionneur est plus récent
-          conn.send({ type: 'ok', v: VERSION, facing: settings.facing, audio: settings.audio, stealth });
+          conn.send({ type: 'ok', v: VERSION, name: camName(), facing: settings.facing, audio: settings.audio, stealth, suspended: camSuspended });
           callViewer(conn);
         } else {
           conn.send({ type: 'denied' });
@@ -1272,7 +1309,7 @@ function initCamera() {
   /* --- QR / lien --- */
   function viewerUrl() {
     const u = new URL('./', location.href);
-    u.hash = 'id=' + camId + '&k=' + key;
+    u.hash = 'id=' + camId + '&k=' + key + '&n=' + encodeURIComponent(camName());
     return u.href;
   }
   function renderQR() {
@@ -1283,10 +1320,20 @@ function initCamera() {
     $('#cLink').textContent = viewerUrl();
   }
 
+  /* --- Caméra suspendue par le système (session verrouillée, veille) --- */
+  function setSuspended(on) {
+    if (on === camSuspended) return;
+    camSuspended = on;
+    if (on) status('⏸ Caméra suspendue par le système');
+    else if (started) status('En ligne');
+    broadcast({ type: 'info', suspended: on });
+  }
+
   /* --- Mode discret --- */
   async function enterStealth() {
     stealth = true;
     LS.set('cv.stealth', '1');
+    document.documentElement.style.overflow = 'hidden'; // pas de barre de défilement par-dessus l'écran noir (PC)
     $('#cPreview').srcObject = null; // pas d'affichage local = moins de batterie
     $('#stealth').style.display = 'block';
     try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {} // refusé si déclenché à distance : l'écran noir suffit
@@ -1296,6 +1343,7 @@ function initCamera() {
   function exitStealth() {
     stealth = false;
     LS.del('cv.stealth');
+    document.documentElement.style.overflow = '';
     $('#stealth').style.display = 'none';
     $('#stealth').classList.remove('show');
     $('#cPreview').srcObject = stream;
@@ -1361,7 +1409,7 @@ function initCamera() {
     catch (e) { prompt('Copiez ce lien :', viewerUrl()); }
   });
   $('#cShare').addEventListener('click', () => {
-    if (navigator.share) navigator.share({ title: 'CamVeille', url: viewerUrl() }).catch(() => {});
+    if (navigator.share) navigator.share({ title: 'TeleCam', url: viewerUrl() }).catch(() => {});
     else prompt('Copiez ce lien :', viewerUrl());
   });
   $('#cNewKey').addEventListener('click', () => {
@@ -1400,7 +1448,7 @@ function initViewer(cam) {
   function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => el.style.display = 'none', 3000); }
 
   /* --- Connexion --- */
-  let peer = null, conn = null, call = null, retryT = null, denied = false, streamT = null;
+  let peer = null, conn = null, call = null, retryT = null, denied = false, streamT = null, camVer = null, camSusp = false;
   function scheduleRetry(delay = 5000) {
     if (denied) return;
     clearTimeout(retryT);
@@ -1436,7 +1484,7 @@ function initViewer(cam) {
   /* --- Requêtes vers le vieux téléphone (réglages, médias) --- */
   const pending = new Map();
   let ridSeq = 0;
-  function arm(p) { clearTimeout(p.t); p.t = setTimeout(() => { pending.delete(p.id); p.rej(new Error('pas de réponse du vieux téléphone')); }, 30000); }
+  function arm(p) { clearTimeout(p.t); p.t = setTimeout(() => { pending.delete(p.id); p.rej(new Error('pas de réponse de la caméra')); }, 30000); }
   function rpc(op, args, onChunk) {
     return new Promise((res, rej) => {
       if (!conn || !conn.open) return rej(new Error('non connecté à la caméra'));
@@ -1487,10 +1535,12 @@ function initViewer(cam) {
       return;
     }
     if ('stealth' in msg) setStealthBtn(!!msg.stealth);
-    if (msg.type === 'updating') { setStatus('Le vieux téléphone se met à jour…', 'wait'); return; }
+    if (msg.name && msg.name !== cam.name) { cam.name = msg.name; LS.set('cv.cam', JSON.stringify(cam)); showVersions(camVer); }
+    if ('suspended' in msg) { camSusp = !!msg.suspended; if (video.srcObject) setStatus(camSusp ? 'Caméra suspendue (verrouillage ou veille)' : 'En direct', camSusp ? 'wait' : 'live'); }
+    if (msg.type === 'updating') { setStatus('La caméra se met à jour…', 'wait'); return; }
     if (msg.type === 'ok') {
-      showVersions(msg.v);
-      if (!msg.v || cmpVer(msg.v, VERSION) < 0) toast('Le vieux téléphone utilise une ancienne version : il va se mettre à jour.');
+      camVer = msg.v; showVersions(msg.v);
+      if (!msg.v || cmpVer(msg.v, VERSION) < 0) toast('La caméra utilise une ancienne version : elle va se mettre à jour.');
       else if (cmpVer(msg.v, VERSION) > 0 && selfUpdate(msg.v, () => setStatus('Mise à jour de cette page…', 'wait'))) return;
       setStatus('Connecté, attente vidéo…', 'wait');
       clearTimeout(streamT);
@@ -1523,7 +1573,7 @@ function initViewer(cam) {
     if (recorder && video.srcObject !== s) stopRec();
     video.srcObject = s;
     video.play().catch(() => {});
-    setStatus('En direct', 'live');
+    setStatus(camSusp ? 'Caméra suspendue (verrouillage ou veille)' : 'En direct', camSusp ? 'wait' : 'live');
     $('#bSound').classList.toggle('hidden', s.getAudioTracks().length === 0);
   }
 
@@ -1578,7 +1628,7 @@ function initViewer(cam) {
     try { recorder = new MediaRecorder(recordSource(s), mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : undefined); }
     catch (e) { toast('Erreur : ' + e.message); recorder = null; clearInterval(recDrawT); return; }
     chunks = [];
-    const name = 'camveille_' + stamp();
+    const name = 'telecam_' + stamp();
     const rec = recorder;
     rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
     rec.onstop = () => {
@@ -1611,7 +1661,7 @@ function initViewer(cam) {
     if (!video.videoWidth) { toast('Pas de vidéo'); return; }
     const c = document.createElement('canvas');
     drawRotated(c, c.getContext('2d'), rot);
-    c.toBlob(b => { download(b, 'camveille_' + stamp() + '.jpg'); toast('Photo enregistrée'); }, 'image/jpeg', 0.92);
+    c.toBlob(b => { download(b, 'telecam_' + stamp() + '.jpg'); toast('Photo enregistrée'); }, 'image/jpeg', 0.92);
   });
 
   /* --- Commandes --- */
@@ -1630,14 +1680,14 @@ function initViewer(cam) {
   });
   $('#bReco').addEventListener('click', () => { denied = false; if (peer) { peer.destroy(); peer = null; } connect(); });
   function showVersions(camV) {
-    $('#vVersions').textContent = `Cette page : v${VERSION} · Vieux téléphone : ${camV ? 'v' + camV : 'non connecté'}`;
+    $('#vVersions').textContent = `Cette page : v${VERSION} · Caméra « ${cam.name || '?'} » : ${camV ? 'v' + camV : 'non connectée'}`;
   }
   showVersions(null);
   let camStealth = false;
   function setStealthBtn(on) {
     camStealth = on;
     $('#bStealth').classList.toggle('act', on);
-    $('#bStealth').title = on ? 'Mode discret actif : toucher pour rallumer l’aperçu du vieux téléphone' : 'Passer le vieux téléphone en mode discret (écran noir)';
+    $('#bStealth').title = on ? 'Mode discret actif : toucher pour rallumer l’aperçu de la caméra' : 'Passer la caméra en mode discret (écran noir)';
   }
   $('#bStealth').addEventListener('click', () => { send({ type: 'stealth', on: !camStealth }); toast(camStealth ? 'Mode discret désactivé' : 'Mode discret activé'); });
   $('#devSection').classList.remove('hidden');

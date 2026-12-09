@@ -1,6 +1,13 @@
-# Journal des versions — CamVeille
+# Journal des versions — TeleCam (ex-CamVeille)
 
 Toutes les versions sont publiées sur https://gregzero.github.io/CamVeille/ (branche `main`).
+
+## 0.4.0 — 2026-12-09
+- L'application s'appelle désormais **TeleCam** (titre, application installée, fichiers téléchargés `telecam_…`).
+- **Nom unique pour chaque caméra** : saisi sur la caméra (suggestions Salon, Entrée…), modifiable à distance dans ⚙, nom par défaut unique (« Caméra 4F2A »), intégré au QR code et affiché côté visionnage.
+- Le terme « vieux téléphone » disparaît : une caméra peut être un téléphone ou un PC.
+- Mode discret sur PC : plus de barre de défilement.
+- Caméra suspendue par le système (session verrouillée, veille) : signalée côté visionnage, reprise automatique.
 
 ## 0.3.11 — 2026-12-09
 - Icônes vectorielles, style et taille des boutons aussi sur le vieux téléphone (Démarrer, Mode discret, Médias, Surveillance, Copier, Partager, Nouvelle clé…) et dans les panneaux (médias, réglages, appairage).
