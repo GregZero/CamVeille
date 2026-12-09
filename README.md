@@ -3,7 +3,7 @@
 **Transformez de vieux téléphones ou des PC en caméras de surveillance discrètes, consultables depuis un autre téléphone ou un PC. Sans serveur à vous, sans compte, sans abonnement.**
 
 👉 **Application :** https://gregzero.github.io/TeleCam/
-Version actuelle : **0.6.1** · [Journal des versions](CHANGELOG.md) · [Cahier des charges](docs/CAHIER-DES-CHARGES.md) · [Suivi du développement](docs/SUIVI.md)
+Version actuelle : **0.7.0** · [Journal des versions](CHANGELOG.md) · [Cahier des charges](docs/CAHIER-DES-CHARGES.md) · [Suivi du développement](docs/SUIVI.md)
 
 *TeleCam s'appelait auparavant CamVeille.*
 
@@ -25,6 +25,8 @@ Version actuelle : **0.6.1** · [Journal des versions](CHANGELOG.md) · [Cahier 
 - **Programmation** (photo ou clip à intervalle régulier) et **plage horaire** (par exemple 22:00 → 07:00).
 - **Stockage local** des photos et clips, avec taille maximale et durée de conservation.
 - **Accès à cette caméra** : liste des appareils autorisés, avec leurs droits, et retrait un par un.
+- **Batterie** visible à distance (Chrome, Edge…), avec alertes chargeur débranché et batterie faible.
+- **Économie d'énergie** réglable : qualité, images par seconde, débit, fréquence d'analyse, caméra coupée quand elle ne sert à rien.
 
 **Sur l'appareil qui regarde**
 - **Mosaïque de toutes les caméras** en direct, alertes de mouvement avec le nom de la caméra.
@@ -33,7 +35,7 @@ Version actuelle : **0.6.1** · [Journal des versions](CHANGELOG.md) · [Cahier 
 - **Réglages à distance** de toute la surveillance.
 
 **Ajouter des caméras et partager l'accès**
-- **QR code** affiché par la caméra, ou lien à coller.
+- **QR code** affiché par la caméra (agrandissable en plein écran), ou lien à coller.
 - **Phrase secrète** (par exemple `tigre-lune-riviere-4271`) : la caméra la tape et rejoint l'appareil qui regarde, sans QR code.
 - **Centre** : un appareil partage **toutes ses caméras** avec un autre téléphone ou PC (QR d'invitation ou phrase secrète).
 - **Droits par appareil** : « complet » ou « regarder seulement », appliqués par les caméras elles-mêmes, **révocables** à tout moment.

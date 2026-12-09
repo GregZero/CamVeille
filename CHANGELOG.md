@@ -2,6 +2,12 @@
 
 Toutes les versions sont publiées sur https://gregzero.github.io/CamVeille/ (branche `main`).
 
+## 0.7.0 — 2026-12-09
+- **QR code plus lisible** : le nom de la caméra n'y figure plus (il arrive à la connexion), correction d'erreurs plus basse, affichage plus grand et bouton **« Agrandir le QR code »** (plein écran blanc). Grille de 37 × 37 au lieu de 41 × 41 (ou plus avec un nom accentué). Idem pour l'invitation du centre.
+- **Batterie de la caméra** (Chrome, Edge, Samsung Internet… ; pas Firefox) : niveau et charge sur les vignettes, dans le lecteur et les réglages ; **alertes** « chargeur débranché », « en charge » et « batterie faible » (seuil réglable).
+- **Énergie** (réglages de la caméra, aussi à distance) : qualité, images par seconde, débit maximal du direct, fréquence d'analyse du mouvement, **caméra coupée quand elle ne sert à rien** (réveil en 1 à 2 s quand on la regarde) ; préréglages « Mode économie » et « Qualité maximale ».
+- **Réglages regroupés** : « 📹 Caméra « Salon » » (enregistrés sur la caméra) puis « 📱 Cet appareil » (apparence, connexions).
+
 ## 0.6.1 — 2026-12-09
 - Barre du lecteur resserrée sur téléphone : les 10 boutons tiennent sur une ligne en taille normale.
 

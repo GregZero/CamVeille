@@ -1,6 +1,6 @@
 # Cahier des charges — TeleCam (ex-CamVeille)
 
-*Version du document : 0.6.1 — 9 décembre 2026*
+*Version du document : 0.7.0 — 9 décembre 2026*
 
 ## 1. Contexte et objectif
 
@@ -69,7 +69,13 @@ Réutiliser de **vieux téléphones ou des PC** comme **caméras de surveillance
 - **F38** — **Révocation** et changement de droits depuis le centre : immédiats sur les caméras allumées, différés pour les autres ; synchronisation du carnet des membres (ajouts, renommages, retraits).
 - **F39** — Sur chaque caméra, liste **« Accès à cette caméra »** : appareils autorisés, centre d'origine, dernière visite, droits modifiables, retrait. « Nouvelle clé » retire tous les accès.
 
-### 3.9 Maintenance
+### 3.9 Énergie, batterie et lisibilité
+- **F40** — QR codes courts (sans nom, correction d'erreurs basse), affichés en grand, avec mode plein écran.
+- **F41** — Niveau et charge de la batterie de la caméra affichés à distance quand le navigateur le permet ; alertes chargeur débranché / en charge / batterie faible (seuil réglable).
+- **F42** — Réglages d'énergie de la caméra (sur place ou à distance) : qualité, images par seconde, débit maximal du direct, fréquence d'analyse du mouvement, mise en veille de la caméra quand elle ne sert à rien, préréglages.
+- **F43** — Panneau de réglages en deux groupes : la caméra (réglages enregistrés sur elle) et cet appareil (réglages locaux).
+
+### 3.10 Maintenance
 - **F28** — Mise à jour automatique : comparaison des versions à la connexion, rechargement de l'appareil le plus ancien, vérification périodique (30 min) sur le vieux téléphone, sans couper un clip en cours.
 - **F29** — Versions des deux appareils affichées côté visionnage.
 - **F30** — Installation comme application (manifeste, icônes, affichage plein écran).

@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>TeleCam 0.6.1</title>
+<title>TeleCam 0.7.0</title>
 <style>
 :root{color-scheme:dark;--bg:#111;--fg:#eee;--muted:#888;--card:#1c1c1f;--field:#2a2a2e;--line:#444;--acc:#2f6fed;--onacc:#fff;--sec:#33343a;--bar:#18181b;--btn:#2a2a2e;--rec:#e24b4a;--stage:#000}
 :root[data-theme=oled]{--bg:#000;--fg:#d6d6d6;--muted:#7a7a7a;--card:#0c0c0c;--field:#151515;--line:#2a2a2a;--acc:#2fbf71;--onacc:#000;--sec:#1a1a1a;--bar:#000;--btn:#111;--stage:#000}
@@ -36,7 +36,9 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
 
 /* ---- Mode caméra ---- */
 #cPreview{width:100%;border-radius:10px;background:#000;aspect-ratio:4/3;object-fit:cover;display:block}
-#cQr{width:220px;height:220px;image-rendering:pixelated;background:#fff;border-radius:8px;display:block;margin:8px auto}
+#cQr,#invQr{width:min(100%,320px);height:auto;aspect-ratio:1;image-rendering:pixelated;background:#fff;border-radius:8px;display:block;margin:10px auto}
+#qrBig{position:fixed;inset:0;z-index:40;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#222;cursor:pointer}
+#qrBig img{width:min(92vw,80vh);height:auto;image-rendering:pixelated}
 #cStatus{font-size:.9rem;color:var(--acc);margin:8px 0}
 #stealth{position:fixed;inset:0;background:#000;display:none;z-index:10;cursor:none;user-select:none}
 #stealth .info{position:absolute;left:0;right:0;bottom:30px;text-align:center;color:#555;font-size:.85rem;opacity:0;transition:opacity .3s;pointer-events:none}
@@ -148,6 +150,12 @@ button:disabled{opacity:.4}
 .acc select{width:auto}
 .acc button{padding:6px 10px}
 body.role-view .needfull{display:none!important}
+.gh{font-size:1.05rem;margin:18px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--acc)}
+.gh:first-child{margin-top:4px}
+.gsub{margin-bottom:10px}
+.tile .tname{display:flex;gap:6px;align-items:center}
+.tile .tname .tn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .tbat{font-size:.75rem;color:var(--muted);white-space:nowrap}
 .hhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .hhead h1{flex:1;margin:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:12px}
@@ -214,6 +222,7 @@ body.role-view .needfull{display:none!important}
     <div class="card" style="margin-top:12px">
       <div>Pour regarder depuis un autre appareil, <b>une seule fois</b> : scannez ce QR code, ou envoyez-vous le lien (bouton « Partager ») et ouvrez-le sur le PC.</div>
       <img id="cQr" alt="QR code d'appairage">
+      <div class="row" style="justify-content:center;margin-top:0"><button class="sec" id="cQrBig" data-ic="max">Agrandir le QR code</button></div>
       <div class="small" id="cLink"></div>
       <div class="row">
         <button class="sec" id="cCopy" data-ic="copy">Copier le lien</button>
@@ -315,7 +324,8 @@ body.role-view .needfull{display:none!important}
       <div class="fld"><label for="invRole">Droits</label>
         <select id="invRole" style="width:auto"><option value="view">Regarder seulement</option><option value="full">Complet</option></select></div>
       <div class="small">Complet : direct, médias, réglages, suppression. Regarder seulement : direct et consultation des médias.</div>
-      <img id="invQr" alt="QR code d'invitation" style="width:240px;height:240px;image-rendering:pixelated;background:#fff;border-radius:8px;display:block;margin:12px auto">
+      <img id="invQr" alt="QR code d'invitation">
+      <div class="row" style="justify-content:center;margin-top:0"><button class="sec" id="invQrBig" data-ic="max">Agrandir le QR code</button></div>
       <div class="small" id="invLink" style="word-break:break-all"></div>
       <div class="row">
         <button class="sec" id="invCopy" data-ic="copy">Copier le lien</button>
@@ -353,8 +363,15 @@ body.role-view .needfull{display:none!important}
 <div id="pSettings" class="panel hidden">
   <header><button class="sec" data-close>←</button><h2>Réglages</h2></header>
   <div class="body">
+    <div id="grpCam">
+      <h2 class="gh" id="ghCam">📹 Caméra</h2>
+      <div class="small gsub" id="gsCam">Réglages enregistrés sur la caméra : ils valent pour tous les appareils qui la regardent.</div>
+      <div id="sForm"></div>
+    </div>
+    <h2 class="gh">📱 Cet appareil</h2>
+    <div class="small gsub">Réglages propres à cet appareil uniquement.</div>
     <div class="card">
-      <h3>🎨 Apparence de cet appareil</h3>
+      <h3>🎨 Apparence</h3>
       <div class="fld"><label>Thème</label>
         <select id="aTheme" style="width:auto">
           <option value="auto">Auto (suit le système)</option><option value="nuit">Nuit</option><option value="oled">Noir OLED</option>
@@ -370,9 +387,8 @@ body.role-view .needfull{display:none!important}
           <option value="s">Petite</option><option value="m">Normale</option><option value="l">Grande</option><option value="xl">Très grande</option>
         </select></div>
     </div>
-    <div id="sForm"></div>
     <div id="devSection" class="card hidden">
-      <h3>Cet appareil</h3>
+      <h3>🔗 Connexions et caméras</h3>
       <div class="small" id="vVersions"></div>
       <label for="devName">Nom de cet appareil</label>
       <input id="devName" maxlength="30" autocomplete="off">
@@ -416,6 +432,18 @@ body.role-view .needfull{display:none!important}
     <div class="fld"><label>Activée</label><input type="checkbox" data-k="hours.on"></div>
     <div class="fld"><label>De</label><input type="time" data-k="hours.from"></div>
     <div class="fld"><label>À</label><input type="time" data-k="hours.to"></div>
+  </div>
+  <div class="card">
+    <h3>🔋 Énergie</h3>
+    <div class="small" data-bat></div>
+    <div class="fld"><label>Qualité</label><select style="width:auto" data-k="eco.res"><option value="480">480p (économe)</option><option value="720">720p</option><option value="1080">1080p</option></select></div>
+    <div class="fld"><label>Images par seconde</label><select style="width:auto" data-k="eco.fps"><option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="25">25</option></select></div>
+    <div class="fld"><label>Débit maximal du direct</label><select style="width:auto" data-k="eco.kbps"><option value="0">Automatique</option><option value="300">300 kb/s</option><option value="600">600 kb/s</option><option value="1000">1 Mb/s</option><option value="2000">2 Mb/s</option></select></div>
+    <div class="fld"><label>Analyse du mouvement toutes les</label><select style="width:auto" data-k="eco.motionMs"><option value="500">0,5 s</option><option value="1000">1 s</option><option value="2000">2 s</option></select></div>
+    <div class="fld"><label>Couper la caméra quand elle ne sert à rien</label><input type="checkbox" data-k="eco.idleOff"></div>
+    <div class="small">En mode discret, sans personne qui regarde et sans détection ni programmation active : la caméra s'éteint, et se rallume en 1 à 2 s dès qu'un appareil la regarde.</div>
+    <div class="fld"><label>Alerte batterie faible sous (%, 0 = jamais)</label><input type="number" min="0" max="90" data-k="eco.batLow"></div>
+    <div class="row"><button class="sec" data-act="eco">Mode économie</button><button class="sec" data-act="perf">Qualité maximale</button></div>
   </div>
   <div class="card">
     <h3>💾 Stockage sur la caméra</h3>
@@ -481,7 +509,7 @@ body.role-view .needfull{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION = '0.6.1';
+const VERSION = '0.7.0';
 const $ = s => document.querySelector(s);
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -759,6 +787,16 @@ async function checkOnlineVersion() {
   } catch (e) { return null; }
 }
 
+/* ---------- QR code en grand (fond blanc, plein écran) ---------- */
+function showBigQr(src, text) {
+  if (!src) return;
+  const d = document.createElement('div');
+  d.id = 'qrBig';
+  d.innerHTML = `<img src="${src}" alt="QR code"><div>${esc(text || '')}</div><div style="font-size:.85rem;color:#666">Touchez pour fermer</div>`;
+  d.addEventListener('click', () => { d.remove(); if (document.fullscreenElement && d._fs) document.exitFullscreen().catch(() => {}); });
+  document.body.appendChild(d);
+}
+
 /* ---------- Panneaux partagés ----------
    « backend » est fourni par le mode actif : accès local (caméra) ou à distance (visionnage). */
 let backend = null;
@@ -782,6 +820,11 @@ async function openSettings(snapFn, rot = 0) {
     if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
   });
   box.querySelector('[data-usage]').textContent = usageText(res.usage);
+  box.querySelector('[data-bat]').textContent = res.bat ? 'Batterie : ' + res.bat.level + ' %' + (res.bat.charging ? ' · en charge' : ' · sur batterie')
+    : (res.batApi === false ? 'Batterie : non disponible avec ce navigateur (Chrome ou Edge nécessaire sur la caméra).' : '');
+  const preset = v => Object.entries(v).forEach(([k, val]) => { const el = box.querySelector(`[data-k="eco.${k}"]`); if (el.type === 'checkbox') el.checked = val; else el.value = String(val); });
+  box.querySelector('[data-act=eco]').onclick = () => preset({ res: '480', fps: 10, kbps: 600, motionMs: 1000, idleOff: true });
+  box.querySelector('[data-act=perf]').onclick = () => preset({ res: '1080', fps: 25, kbps: 0, motionMs: 500, idleOff: false });
 
   // Éditeur de zone (affichée dans le sens de l'image, stockée dans le sens de la caméra)
   const zone = box.querySelector('.zone'), img = zone.querySelector('img'), rect = zone.querySelector('.rect');
@@ -813,7 +856,7 @@ async function openSettings(snapFn, rot = 0) {
 
   box.querySelector('[data-act=save]').onclick = async ev => {
     box.querySelectorAll('[data-k]').forEach(el => {
-      const v = el.type === 'checkbox' ? el.checked : (el.type === 'number' || el.type === 'range') ? (Number(el.value) || 0) : el.value;
+      const v = el.type === 'checkbox' ? el.checked : (el.type === 'number' || el.type === 'range' || (el.tagName === 'SELECT' && /^\d+$/.test(el.value) && el.dataset.k !== 'eco.res')) ? (Number(el.value) || 0) : el.value;
       setPath(cfg, el.dataset.k, v);
     });
     const b = ev.target;
@@ -1025,7 +1068,8 @@ function initCamera() {
     storage: { maxMB: 2000, days: 7 },
     hours: { on: false, from: '22:00', to: '07:00' },
     sched: { on: false, photoMin: 0, clipMin: 0, clipSec: 30 },
-    motion: { on: false, sens: 5, photo: true, clip: true, clipSec: 20, cooldown: 30, zone: { x: 0, y: 0, w: 1, h: 1 } }
+    motion: { on: false, sens: 5, photo: true, clip: true, clipSec: 20, cooldown: 30, zone: { x: 0, y: 0, w: 1, h: 1 } },
+    eco: { res: '720', fps: 20, kbps: 0, motionMs: 500, idleOff: false, batLow: 20 }
   };
   const clamp = (v, a, b, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d; };
   function mergeCfg(src) {
@@ -1044,6 +1088,13 @@ function initCamera() {
     if (c.motion.zone.x + c.motion.zone.w > 1) c.motion.zone.w = 1 - c.motion.zone.x;
     if (c.motion.zone.y + c.motion.zone.h > 1) c.motion.zone.h = 1 - c.motion.zone.y;
     for (const k of ['from', 'to']) if (!/^\d{2}:\d{2}$/.test(c.hours[k])) c.hours[k] = CFG_DEF.hours[k];
+    if (!(src && src.eco && src.eco.res)) c.eco.res = settings.res || '720'; // reprise de l'ancien réglage local
+    if (!RES[c.eco.res]) c.eco.res = '720';
+    c.eco.fps = clamp(c.eco.fps, 5, 30, 20);
+    c.eco.kbps = clamp(c.eco.kbps, 0, 8000, 0);
+    c.eco.motionMs = clamp(c.eco.motionMs, 250, 5000, 500);
+    c.eco.idleOff = !!c.eco.idleOff;
+    c.eco.batLow = clamp(c.eco.batLow, 0, 90, 20);
     c.name = String((src && src.name) || '').replace(/\s+/g, ' ').trim().slice(0, 30);
     return c;
   }
@@ -1058,8 +1109,11 @@ function initCamera() {
   let cfg = CFG_DEF;
   try { cfg = mergeCfg(JSON.parse(LS.get('cv.cfg') || '{}')); } catch (e) { cfg = mergeCfg({}); }
   function applyCfg(c) {
-    const oldName = camName();
+    const oldName = camName(), oldEco = cfg.eco;
     cfg = mergeCfg(c);
+    $('#cRes').value = cfg.eco.res;
+    if (started && stream && (oldEco.res !== cfg.eco.res || oldEco.fps !== cfg.eco.fps)) applyVideoConstraints();
+    if (oldEco.kbps !== cfg.eco.kbps) for (const v of viewers.values()) applyBitrate(v.call);
     if (camName() !== oldName) { showName(); if (started) { try { renderQR(); } catch (e) {} } broadcast({ type: 'info', name: camName() }); }
     LS.set('cv.cfg', JSON.stringify(cfg));
     prevFrame = null;
@@ -1073,10 +1127,31 @@ function initCamera() {
     const f = fh * 60 + fm, t = th * 60 + tm;
     return f <= t ? (now >= f && now < t) : (now >= f || now < t); // plage qui passe minuit
   }
+  /* --- Batterie (Chrome, Edge, Samsung Internet… ; absente de Firefox et Safari) --- */
+  let bat = null;
+  const batTxt = b => b ? `🔋 ${b.level} %${b.charging ? ' ⚡ en charge' : ''}` : '';
+  if (navigator.getBattery) navigator.getBattery().then(b => {
+    const upd = () => {
+      const prev = bat;
+      bat = { level: Math.round(b.level * 100), charging: !!b.charging };
+      broadcast({ type: 'info', bat });
+      updateWatch();
+      if (!prev) return;
+      const ev = what => broadcast({ type: 'event', kind: 'battery', what, level: bat.level });
+      if (prev.charging && !bat.charging) ev('unplugged');
+      else if (!prev.charging && bat.charging) ev('plugged');
+      const low = cfg.eco.batLow;
+      if (low > 0 && !bat.charging && prev.level > low && bat.level <= low) ev('low');
+    };
+    upd();
+    b.addEventListener('levelchange', upd);
+    b.addEventListener('chargingchange', upd);
+  }).catch(() => {});
+
   function updateWatch() {
     const m = cfg.motion.on ? 'oui' : 'non', s = cfg.sched.on ? 'oui' : 'non';
     const h = cfg.hours.on ? ` · ${cfg.hours.from}–${cfg.hours.to}${inHours() ? '' : ' (hors plage)'}` : '';
-    $('#cWatch').textContent = `Surveillance : 🏃 mouvement ${m} · ⏱ programmation ${s}${h}${clip ? ' · 🎬 clip en cours' : ''}`;
+    $('#cWatch').textContent = `Surveillance : 🏃 mouvement ${m} · ⏱ programmation ${s}${h}${clip ? ' · 🎬 clip en cours' : ''}${bat ? ' · ' + batTxt(bat) : ''}`;
   }
 
   /* --- Stockage (espace privé du navigateur, OPFS) --- */
@@ -1199,8 +1274,40 @@ function initCamera() {
     updateWatch();
   }
   function stopClip() { if (clip && clip.rec.state !== 'inactive') clip.rec.stop(); }
+  /* --- Économie : caméra coupée quand elle ne sert à rien --- */
+  let sleeping = false, waking = null;
+  function cameraNeeded() {
+    if (!stealth) return true; // page affichée : on garde l'aperçu
+    if (clip) return true;
+    for (const v of viewers.values()) if (v.call) return true; // quelqu'un regarde le direct
+    if (inHours() && (cfg.motion.on || (cfg.sched.on && (cfg.sched.photoMin > 0 || cfg.sched.clipMin > 0)))) return true;
+    return false;
+  }
+  function sleepCamera() {
+    if (sleeping || !stream) return;
+    sleeping = true;
+    stream.getTracks().forEach(t => t.stop());
+    stream = null; proc.srcObject = null; $('#cPreview').srcObject = null;
+    status('💤 Caméra en veille (économie d’énergie)');
+    broadcast({ type: 'info', sleep: true });
+  }
+  function wakeCamera() {
+    if (!sleeping) return Promise.resolve();
+    if (!waking) waking = startCamera().then(() => { sleeping = false; waking = null; status('En ligne'); broadcast({ type: 'info', sleep: false }); })
+      .catch(e => { waking = null; throw e; });
+    return waking;
+  }
+  setInterval(() => {
+    if (!started) return;
+    if (!cfg.eco.idleOff) { if (sleeping) wakeCamera().catch(() => {}); return; }
+    if (cameraNeeded()) { if (sleeping) wakeCamera().catch(() => {}); }
+    else sleepCamera();
+  }, 4000);
+
   async function capture(what) {
     if (!started) throw new Error('caméra non démarrée');
+    await wakeCamera();
+    for (let i = 0; i < 40 && !proc.videoWidth; i++) await sleep(100); // image prête après un réveil
     if (what === 'photo') await savePhoto('man');
     else await startClip('man', cfg.sched.clipSec || 30);
   }
@@ -1222,7 +1329,8 @@ function initCamera() {
   const mCan = document.createElement('canvas'); mCan.width = MW; mCan.height = MH;
   const mCtx = mCan.getContext('2d', { willReadFrequently: true });
   let prevFrame = null, hits = 0, lastMotion = 0, warmUntil = 0;
-  setInterval(() => {
+  (function motionLoop() { setTimeout(motionLoop, cfg.eco.motionMs || 500); motionTick(); })();
+  function motionTick() {
     const m = cfg.motion;
     if (!started || !m.on || !proc.videoWidth || !inHours()) { prevFrame = null; hits = 0; return; }
     mCtx.drawImage(proc, 0, 0, MW, MH);
@@ -1238,7 +1346,7 @@ function initCamera() {
       if (hits >= 2) onMotion(); // deux images de suite : évite les faux déclenchements
     }
     prevFrame = g;
-  }, 500);
+  }
   function onMotion() {
     const m = cfg.motion, now = Date.now();
     if (clip && m.clip) clip.end = Math.min(Math.max(clip.end, now + m.clipSec * 1000), clip.start + MAX_CLIP); // ça bouge encore : on prolonge
@@ -1265,8 +1373,8 @@ function initCamera() {
     try {
       let data = true;
       if (!['list', 'thumb', 'get', 'cfg_get'].includes(op) && conn.__role !== 'full') throw new Error('action réservée aux accès complets');
-      if (op === 'cfg_get') data = { cfg, usage: await usage() };
-      else if (op === 'cfg_set') { applyCfg(args.cfg); data = { cfg, usage: await usage() }; }
+      if (op === 'cfg_get') data = { cfg, usage: await usage(), bat, batApi: !!navigator.getBattery };
+      else if (op === 'cfg_set') { applyCfg(args.cfg); data = { cfg, usage: await usage(), bat, batApi: !!navigator.getBattery }; }
       else if (op === 'list') { const items = await listMedia(); data = { items, usage: await usage(items) }; }
       else if (op === 'thumb') { const f = await Store.thumb(args.name); data = f ? { mime: 'image/jpeg', buf: await f.arrayBuffer() } : null; }
       else if (op === 'get') {
@@ -1292,8 +1400,8 @@ function initCamera() {
 
   /* --- Accès local pour les panneaux de ce téléphone --- */
   backend = {
-    getCfg: async () => ({ cfg, usage: await usage() }),
-    setCfg: async c => { applyCfg(c); return { cfg, usage: await usage() }; },
+    getCfg: async () => ({ cfg, usage: await usage(), bat, batApi: !!navigator.getBattery }),
+    setCfg: async c => { applyCfg(c); return { cfg, usage: await usage(), bat, batApi: !!navigator.getBattery }; },
     list: async () => { const items = await listMedia(); return { items, usage: await usage(items) }; },
     thumb: n => Store.thumb(n),
     get: n => Store.file(n),
@@ -1303,6 +1411,8 @@ function initCamera() {
   $('#cMediaBtn').addEventListener('click', openMedia);
   $('#cInstallBox').classList.toggle('hidden', isApp);
   $('#cInstall').addEventListener('click', async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; });
+  $('#ghCam').textContent = '📹 Cette caméra';
+  $('#gsCam').textContent = 'Réglages de surveillance de cette caméra, également modifiables à distance.';
   $('#cCfgBtn').addEventListener('click', () => openSettings(async () => { const c = frameCanvas(480); return c ? c.toDataURL('image/jpeg', 0.7) : null; }));
   Store.init().catch(e => { $('#cWatch').textContent = '⚠ Stockage indisponible : ' + e.message; });
 
@@ -1316,7 +1426,7 @@ function initCamera() {
   function saveName() { applyCfg(Object.assign({}, cfg, { name: $('#cNameInput').value })); }
   $('#cNameInput').addEventListener('change', saveName);
   $('#cFacing').value = settings.facing;
-  $('#cRes').value = settings.res;
+  $('#cRes').value = cfg.eco.res;
   $('#cAudio').value = settings.audio ? '1' : '0';
 
   let lastStatus = '—';
@@ -1330,11 +1440,30 @@ function initCamera() {
 
   /* --- Caméra --- */
   async function openStream() {
-    const [w, h] = RES[settings.res] || RES['720'];
     return navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: settings.facing }, width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: 20, max: 25 } },
+      video: Object.assign({ facingMode: { ideal: settings.facing } }, videoConstraints()),
       audio: settings.audio ? { echoCancellation: true, noiseSuppression: true } : false
     });
+  }
+  function videoConstraints() {
+    const [w, h] = RES[cfg.eco.res] || RES['720'], f = cfg.eco.fps;
+    return { width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: f, max: f } };
+  }
+  async function applyVideoConstraints() { // qualité / images par seconde sans couper la caméra si possible
+    const t = stream && stream.getVideoTracks()[0];
+    try { if (!t) throw 0; await t.applyConstraints(videoConstraints()); }
+    catch (e) { try { await startCamera(); } catch (er) { status('Erreur caméra : ' + er.message); } }
+  }
+  function applyBitrate(call) { // débit maximal du direct (0 = automatique)
+    const pc = call && call.peerConnection;
+    if (!pc) return;
+    for (const s of pc.getSenders()) {
+      if (!s.track || s.track.kind !== 'video' || !s.getParameters) continue;
+      const p = s.getParameters();
+      if (!p.encodings || !p.encodings.length) continue;
+      p.encodings.forEach(e => { if (cfg.eco.kbps > 0) e.maxBitrate = cfg.eco.kbps * 1000; else delete e.maxBitrate; });
+      s.setParameters(p).catch(() => {});
+    }
   }
   async function startCamera() {
     stopClip(); // un clip ne survit pas au changement de caméra
@@ -1366,7 +1495,7 @@ function initCamera() {
   }
   let recovering = false;
   async function recoverCamera() {
-    if (recovering || !started) return;
+    if (recovering || !started || sleeping) return;
     recovering = true;
     try { await startCamera(); status('Caméra relancée'); recovering = false; }
     catch (e) { status('Caméra indisponible, nouvel essai…'); setTimeout(() => { recovering = false; recoverCamera(); }, 5000); }
@@ -1449,7 +1578,7 @@ function initCamera() {
           const a = access.find(x => x.k === msg.k);
           if (a) { a.last = Date.now(); if (msg.dev) a.label = String(msg.dev).slice(0, 30); saveAccess(); }
           if (msg.v && cmpVer(msg.v, VERSION) > 0) camUpdate(msg.v); // le visionneur est plus récent
-          conn.send({ type: 'ok', v: VERSION, name: camName(), role, facing: settings.facing, audio: settings.audio, stealth, suspended: camSuspended });
+          conn.send({ type: 'ok', v: VERSION, name: camName(), role, facing: settings.facing, audio: settings.audio, stealth, suspended: camSuspended, bat, sleep: sleeping });
           if (msg.media === false) viewers.set(conn.peer, { conn, call: null }); // visionneur qui n'affiche pas cette caméra
           else callViewer(conn);
         } else {
@@ -1466,9 +1595,15 @@ function initCamera() {
   function callViewer(conn) {
     const prev = viewers.get(conn.peer);
     if (prev && prev.call) prev.call.close();
+    if (!stream && sleeping) { // réveil de la caméra puis envoi du direct
+      viewers.set(conn.peer, { conn, call: null });
+      wakeCamera().then(() => { if (viewers.has(conn.peer) && conn.open) callViewer(conn); }).catch(() => conn.send({ type: 'err', msg: 'Caméra indisponible' }));
+      return;
+    }
     if (!stream) { conn.send({ type: 'err', msg: 'Caméra non démarrée' }); return; }
     const call = peer.call(conn.peer, stream);
     viewers.set(conn.peer, { conn, call });
+    [1500, 5000].forEach(t => setTimeout(() => applyBitrate(call), t)); // après négociation
     status('En ligne');
   }
   function dropViewer(id, conn) {
@@ -1518,21 +1653,21 @@ function initCamera() {
     if (document.visibilityState !== 'visible' || !started) return;
     keepAwake();
     const t = stream && stream.getVideoTracks()[0];
-    if (!t || t.readyState === 'ended') recoverCamera();
+    if (!sleeping && (!t || t.readyState === 'ended')) recoverCamera();
     if (peer && !peer.destroyed && peer.disconnected) peer.reconnect();
   });
 
   /* --- QR / lien --- */
   function viewerUrl() {
     const u = new URL('./', location.href);
-    u.hash = 'id=' + camId + '&k=' + key + '&n=' + encodeURIComponent(camName());
+    u.hash = 'id=' + camId + '&k=' + key; // le nom arrive à la connexion : QR plus court, donc plus lisible
     return u.href;
   }
   function renderQR() {
-    const q = qrcode(0, 'M');
+    const q = qrcode(0, 'L'); // correction d'erreurs basse : grille moins dense
     q.addData(viewerUrl());
     q.make();
-    $('#cQr').src = q.createDataURL(6, 2);
+    $('#cQr').src = q.createDataURL(8, 4);
     $('#cLink').textContent = viewerUrl();
   }
 
@@ -1636,17 +1771,18 @@ function initCamera() {
   $('#cStart').addEventListener('click', start);
 
   async function onSettingChange() {
-    const audioBefore = settings.audio;
+    const audioBefore = settings.audio, facingBefore = settings.facing;
     settings.facing = $('#cFacing').value;
-    settings.res = $('#cRes').value;
+    if ($('#cRes').value !== cfg.eco.res) { applyCfg(Object.assign({}, cfg, { eco: Object.assign({}, cfg.eco, { res: $('#cRes').value }) })); }
     settings.audio = $('#cAudio').value === '1';
     saveSettings();
-    if (!started) return;
+    if (!started || !stream || (audioBefore === settings.audio && facingBefore === settings.facing)) return;
     try { await startCamera(); } catch (e) { status('Erreur caméra : ' + e.message); return; }
     if (audioBefore !== settings.audio) for (const v of viewers.values()) callViewer(v.conn); // nouvel appel si le micro change
   }
   ['#cFacing', '#cRes', '#cAudio'].forEach(s => $(s).addEventListener('change', onSettingChange));
 
+  $('#cQrBig').addEventListener('click', () => showBigQr($('#cQr').src, 'TeleCam · ' + camName()));
   $('#cCopy').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(viewerUrl()); setLabel($('#cCopy'), 'Copié ✓'); }
     catch (e) { prompt('Copiez ce lien :', viewerUrl()); }
@@ -1795,6 +1931,8 @@ function initViewer() {
       if ('torch' in msg) this.torch = !!msg.torch;
       if (msg.name && msg.name !== this.cam.name) { this.cam.name = msg.name; Carnet.update(this.cam.id, { name: msg.name }); }
       if ('suspended' in msg) { this.susp = !!msg.suspended; this.liveState(); }
+      if ('bat' in msg) this.bat = msg.bat;
+      if ('sleep' in msg) { this.sleep = !!msg.sleep; if (!this.stream && this.conn && this.conn.open) this.setState('wait', this.sleep ? '💤 En veille (économie)' : (this.wantMedia ? 'Réveil de la caméra…' : 'Connectée')); }
       if (msg.type === 'updating') { this.setState('wait', 'Mise à jour de la caméra…'); return; }
       if (msg.type === 'ok') {
         this.ver = msg.v;
@@ -1964,9 +2102,9 @@ function initViewer() {
   function showInvite() {
     const role = $('#invRole').value;
     const u = new URL('./', location.href);
-    u.hash = 'hub=' + vid + '&ht=' + newInvite(role) + '&hn=' + encodeURIComponent(devName());
+    u.hash = 'hub=' + vid + '&ht=' + newInvite(role);
     $('#invLink').textContent = u.href;
-    try { const q = qrcode(0, 'M'); q.addData(u.href); q.make(); $('#invQr').src = q.createDataURL(6, 2); }
+    try { const q = qrcode(0, 'L'); q.addData(u.href); q.make(); $('#invQr').src = q.createDataURL(8, 4); }
     catch (e) { $('#invQr').removeAttribute('src'); }
     return u.href;
   }
@@ -1975,6 +2113,7 @@ function initViewer() {
     $('#pInvite').classList.remove('hidden'); showInvite();
   });
   $('#invRole').addEventListener('change', showInvite);
+  $('#invQrBig').addEventListener('click', () => showBigQr($('#invQr').src, 'Invitation · ' + devName()));
   $('#invCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#invLink').textContent); setLabel($('#invCopy'), 'Copié ✓'); } catch (e) { prompt('Lien d’invitation :', $('#invLink').textContent); } });
   $('#invShare').addEventListener('click', () => { const url = $('#invLink').textContent; if (navigator.share) navigator.share({ title: 'TeleCam – invitation', url }).catch(() => {}); else prompt('Lien d’invitation :', url); });
   $('#phRole').addEventListener('change', e => LS.set('cv.phraseRole', e.target.value));
@@ -2005,7 +2144,7 @@ function initViewer() {
   }
   function hubJoin(p) {
     LS.del('cv.pendingHub');
-    $('#hjStatus').textContent = 'Connexion au centre « ' + (p.name || '?') + ' »…';
+    $('#hjStatus').textContent = 'Connexion au centre' + (p.name ? ' « ' + p.name + ' »' : '') + '…';
     hubTalk(p.id, { type: 'hub-join', token: p.t, mid: vid, dev: devName() }, m => {
       if (m.type === 'hub-welcome') {
         LS.set('cv.hub', JSON.stringify({ id: p.id, mk: m.mk, name: (m.hub && m.hub.name) || p.name, role: m.role, last: Date.now() }));
@@ -2087,7 +2226,7 @@ function initViewer() {
       if (!l.tile) {
         const t = document.createElement('div');
         t.className = 'tile';
-        t.innerHTML = '<div class="tv"><video autoplay muted playsinline></video><span class="tst pill"></span><button class="tdel danger" title="Retirer cette caméra">✕</button></div><div class="tname"></div>';
+        t.innerHTML = '<div class="tv"><video autoplay muted playsinline></video><span class="tst pill"></span><button class="tdel danger" title="Retirer cette caméra">✕</button></div><div class="tname"><span class="tn"></span><span class="tbat"></span></div>';
         t.querySelector('.tv').addEventListener('click', e => { if (e.target.closest('.tdel')) return; openPlayer(l.cam.id); });
         t.querySelector('.tdel').addEventListener('click', () => forgetCam(l));
         l.tile = t;
@@ -2111,10 +2250,11 @@ function initViewer() {
     if (l.tile) {
       const st = l.tile.querySelector('.tst');
       st.textContent = l.text; st.className = 'tst pill ' + (STATE_CLS[l.state] || '');
-      l.tile.querySelector('.tname').textContent = l.name;
+      l.tile.querySelector('.tn').textContent = l.name;
+      l.tile.querySelector('.tbat').textContent = l.bat ? `🔋 ${l.bat.level} %${l.bat.charging ? ' ⚡' : ''}` : '';
     }
     if (l === cur) {
-      const el = $('#vStatus'); el.textContent = l.name + ' · ' + l.text; el.className = 'pill ' + (STATE_CLS[l.state] || '');
+      const el = $('#vStatus'); el.textContent = l.name + ' · ' + l.text + (l.bat ? ` · 🔋 ${l.bat.level} %${l.bat.charging ? ' ⚡' : ''}` : ''); el.className = 'pill ' + (STATE_CLS[l.state] || '');
       $('#bStealth').classList.toggle('act', l.stealth);
       $('#bStealth').title = l.stealth ? 'Mode discret actif : toucher pour rallumer l’aperçu de la caméra' : 'Passer la caméra en mode discret (écran noir)';
       $('#bTorch').classList.toggle('on', l.torch);
@@ -2136,6 +2276,11 @@ function initViewer() {
     if (!l.stream && l.state === 'live') l.setState('wait', 'Flux interrompu');
   }
   function onLinkEvent(l, msg) {
+    if (msg.kind === 'battery') {
+      const T = { unplugged: '🔌 chargeur débranché', plugged: '⚡ en charge', low: '🪫 batterie faible' };
+      anyToast(`${l.name} : ${T[msg.what] || msg.what} (${msg.level} %)`);
+      if (msg.what !== 'plugged' && l.tile) { l.tile.classList.add('alert'); setTimeout(() => l.tile && l.tile.classList.remove('alert'), 6000); }
+    }
     if (msg.kind === 'motion') {
       anyToast('🏃 Mouvement · ' + l.name + ' · ' + new Date(msg.ts).toLocaleTimeString('fr-FR'));
       if (l.tile) { l.tile.classList.add('alert'); setTimeout(() => l.tile && l.tile.classList.remove('alert'), 4000); }
@@ -2360,6 +2505,8 @@ function initViewer() {
   $('#bCfg').addEventListener('click', () => {
     if (cur && cur.cam.role === 'view') { $('#hCfg').click(); return; } // regarder seulement : pas de réglages caméra
     $('#devCamOnly').classList.remove('hidden');
+    $('#grpCam').classList.remove('hidden');
+    $('#ghCam').textContent = '📹 Caméra « ' + cur.name + ' »';
     openSettings(async () => {
       if (!video.videoWidth) return null;
       const c = document.createElement('canvas');
@@ -2369,6 +2516,7 @@ function initViewer() {
   });
   $('#hCfg').addEventListener('click', () => {
     $('#sForm').innerHTML = '';
+    $('#grpCam').classList.add('hidden');
     $('#devCamOnly').classList.add('hidden');
     showVersions();
     $('#pSettings').classList.remove('hidden');
