@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>TeleCam 0.8.1</title>
+<title>TeleCam 0.8.2</title>
 <style>
 :root{color-scheme:dark;--bg:#111;--fg:#eee;--muted:#888;--card:#1c1c1f;--field:#2a2a2e;--line:#444;--acc:#2f6fed;--onacc:#fff;--sec:#33343a;--bar:#18181b;--btn:#2a2a2e;--rec:#e24b4a;--stage:#000}
 :root[data-theme=oled]{--bg:#000;--fg:#d6d6d6;--muted:#7a7a7a;--card:#0c0c0c;--field:#151515;--line:#2a2a2a;--acc:#2fbf71;--onacc:#000;--sec:#1a1a1a;--bar:#000;--btn:#111;--stage:#000}
@@ -44,6 +44,7 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
 #qrBig{position:fixed;inset:0;z-index:40;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#222;cursor:pointer}
 #qrBig img{width:min(92vw,80vh);height:auto;image-rendering:pixelated}
 #cStatus{font-size:.9rem;color:var(--acc);margin:8px 0}
+#dim{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.9);display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(30px + var(--sab));color:#555;font-size:.85rem;cursor:pointer}
 #stealth{position:fixed;inset:0;background:#000;display:none;z-index:10;cursor:none;user-select:none}
 #stealth .info{position:absolute;left:0;right:0;bottom:calc(30px + var(--sab));text-align:center;color:#555;font-size:.85rem;opacity:0;transition:opacity .3s;pointer-events:none}
 #stealth.show .info{opacity:1;pointer-events:auto}
@@ -254,6 +255,7 @@ body.role-view .needfull{display:none!important}
   <div class="row"><button class="sec" id="cSwitchMode" data-ic="swap">Changer de mode</button></div>
 </div>
 
+<div id="dim" class="hidden"><div>Économie d'énergie · touchez pour rallumer</div></div>
 <div id="stealth">
   <div class="info">
     <div id="stealthStatus"></div>
@@ -451,8 +453,10 @@ body.role-view .needfull{display:none!important}
     <div class="fld"><label>Images par seconde</label><select style="width:auto" data-k="eco.fps"><option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="25">25</option></select></div>
     <div class="fld"><label>Débit maximal du direct</label><select style="width:auto" data-k="eco.kbps"><option value="0">Automatique</option><option value="300">300 kb/s</option><option value="600">600 kb/s</option><option value="1000">1 Mb/s</option><option value="2000">2 Mb/s</option></select></div>
     <div class="fld"><label>Analyse du mouvement toutes les</label><select style="width:auto" data-k="eco.motionMs"><option value="500">0,5 s</option><option value="1000">1 s</option><option value="2000">2 s</option></select></div>
+    <div class="fld"><label>Assombrir l'écran de la caméra quand personne ne regarde</label><select style="width:auto" data-k="eco.dimSec"><option value="0">Jamais</option><option value="30">Après 30 s</option><option value="60">Après 1 min</option><option value="300">Après 5 min</option></select></div>
+    <div class="small">Sans appareil qui regarde à distance et sans toucher l'écran de la caméra pendant ce délai : voile noir et aperçu coupé. Un toucher ou un appareil qui regarde rallume tout. Économie réelle surtout sur les écrans OLED.</div>
     <div class="fld"><label>Couper la caméra quand elle ne sert à rien</label><input type="checkbox" data-k="eco.idleOff"></div>
-    <div class="small">En mode discret, sans personne qui regarde et sans détection ni programmation active : la caméra s'éteint, et se rallume en 1 à 2 s dès qu'un appareil la regarde.</div>
+    <div class="small">Écran noir ou assombri, sans personne qui regarde et sans détection ni programmation active : la caméra s'éteint, et se rallume en 1 à 2 s dès qu'un appareil la regarde.</div>
     <div class="fld"><label>Alerte batterie faible sous (%, 0 = jamais)</label><input type="number" min="0" max="90" data-k="eco.batLow"></div>
     <div class="row"><button class="sec" data-act="eco">Mode économie</button><button class="sec" data-act="perf">Qualité maximale</button></div>
   </div>
@@ -528,7 +532,7 @@ body.role-view .needfull{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION = '0.8.1';
+const VERSION = '0.8.2';
 const $ = s => document.querySelector(s);
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -848,8 +852,8 @@ async function openSettings(snapFn, rot = 0) {
   box.querySelector('[data-bat]').textContent = res.bat ? 'Batterie : ' + res.bat.level + ' %' + (res.bat.charging ? ' · en charge' : ' · sur batterie')
     : (res.batApi === false ? 'Batterie : non disponible avec ce navigateur (Chrome ou Edge nécessaire sur la caméra).' : '');
   const preset = v => Object.entries(v).forEach(([k, val]) => { const el = box.querySelector(`[data-k="eco.${k}"]`); if (el.type === 'checkbox') el.checked = val; else el.value = String(val); });
-  box.querySelector('[data-act=eco]').onclick = () => preset({ res: '480', fps: 10, kbps: 600, motionMs: 1000, idleOff: true });
-  box.querySelector('[data-act=perf]').onclick = () => preset({ res: '1080', fps: 25, kbps: 0, motionMs: 500, idleOff: false });
+  box.querySelector('[data-act=eco]').onclick = () => preset({ res: '480', fps: 10, kbps: 600, motionMs: 1000, idleOff: true, dimSec: 60 });
+  box.querySelector('[data-act=perf]').onclick = () => preset({ res: '1080', fps: 25, kbps: 0, motionMs: 500, idleOff: false, dimSec: 0 });
 
   // Éditeur de zone (affichée dans le sens de l'image, stockée dans le sens de la caméra)
   const zone = box.querySelector('.zone'), img = zone.querySelector('img'), rect = zone.querySelector('.rect');
@@ -1122,7 +1126,7 @@ function initCamera() {
     hours: { on: false, from: '22:00', to: '07:00' },
     sched: { on: false, photoMin: 0, clipMin: 0, clipSec: 30 },
     motion: { on: false, sens: 5, photo: true, clip: true, clipSec: 20, cooldown: 30, zone: { x: 0, y: 0, w: 1, h: 1 } },
-    eco: { res: '720', fps: 20, kbps: 0, motionMs: 500, idleOff: false, batLow: 20 }
+    eco: { res: '720', fps: 20, kbps: 0, motionMs: 500, idleOff: false, batLow: 20, dimSec: 0 }
   };
   const clamp = (v, a, b, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d; };
   function mergeCfg(src) {
@@ -1148,6 +1152,7 @@ function initCamera() {
     c.eco.motionMs = clamp(c.eco.motionMs, 250, 5000, 500);
     c.eco.idleOff = !!c.eco.idleOff;
     c.eco.batLow = clamp(c.eco.batLow, 0, 90, 20);
+    c.eco.dimSec = clamp(c.eco.dimSec, 0, 3600, 0);
     c.name = String((src && src.name) || '').replace(/\s+/g, ' ').trim().slice(0, 30);
     return c;
   }
@@ -1343,8 +1348,24 @@ function initCamera() {
   function stopClip() { if (clip && clip.rec.state !== 'inactive') clip.rec.stop(); }
   /* --- Économie : caméra coupée quand elle ne sert à rien --- */
   let sleeping = false, waking = null;
+  /* --- Économie : écran assombri quand personne ne regarde --- */
+  let dimmed = false, lastTouch = Date.now();
+  const watchedRemotely = () => { for (const v of viewers.values()) if (v.call) return true; return false; };
+  function setDim(on) {
+    if (on === dimmed) return;
+    dimmed = on;
+    $('#dim').classList.toggle('hidden', !on);
+    $('#cPreview').srcObject = on || stealth ? null : stream; // l'aperçu coûte cher : coupé quand assombri
+    if (!on) lastTouch = Date.now();
+  }
+  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { lastTouch = Date.now(); if (dimmed) setDim(false); }, true));
+  setInterval(() => {
+    const d = cfg.eco.dimSec;
+    if (!started || stealth || !d || watchedRemotely()) { if (dimmed) setDim(false); return; }
+    if (!dimmed && Date.now() - lastTouch > d * 1000) setDim(true);
+  }, 1000);
   function cameraNeeded() {
-    if (!stealth) return true; // page affichée : on garde l'aperçu
+    if (!stealth && !dimmed) return true; // page affichée : on garde l'aperçu
     if (clip) return true;
     for (const v of viewers.values()) if (v.call) return true; // quelqu'un regarde le direct
     if (inHours() && (cfg.motion.on || (cfg.sched.on && (cfg.sched.photoMin > 0 || cfg.sched.clipMin > 0)))) return true;
@@ -1541,7 +1562,7 @@ function initCamera() {
     if (stream) stream.getTracks().forEach(t => t.stop()); // beaucoup de téléphones n'ouvrent pas deux caméras
     stream = await openStream();
     torchOn = false;
-    if (!stealth) $('#cPreview').srcObject = stream;
+    if (!stealth && !dimmed) $('#cPreview').srcObject = stream;
     proc.srcObject = stream;
     proc.play().catch(() => {});
     prevFrame = null; warmUntil = Date.now() + 3000; // laisse l'exposition se stabiliser

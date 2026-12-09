@@ -2,6 +2,11 @@
 
 Toutes les versions sont publiées sur https://gregzero.github.io/CamVeille/ (branche `main`).
 
+## 0.8.2 — 2026-12-09
+- **Écran assombri** sur la caméra quand personne ne la regarde à distance et que personne ne touche son écran (après 30 s, 1 min ou 5 min, réglable dans 🔋 Énergie) : voile noir, aperçu coupé ; un toucher ou un appareil qui regarde rallume tout.
+- « Couper la caméra quand elle ne sert à rien » s'applique aussi quand l'écran est assombri (plus seulement en mode discret).
+- Le préréglage « Mode économie » assombrit l'écran après 1 min.
+
 ## 0.8.1 — 2026-12-09
 - **Encoche et objectif** : l'application installée s'ouvre désormais avec la barre d'état d'Android (plus rien de caché sous l'objectif) ; le plein écran est réservé au **mode discret** et à la **vidéo en plein écran**. *Réinstaller l'icône une fois pour en profiter.*
 - Marges automatiques (encoche en haut, barre de gestes en bas, côtés en paysage) sur toutes les pages, panneaux et indications sur la vidéo.
