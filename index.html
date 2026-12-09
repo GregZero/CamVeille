@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>TeleCam 0.5.0</title>
+<title>TeleCam 0.5.1</title>
 <style>
 :root{color-scheme:dark;--bg:#111;--fg:#eee;--muted:#888;--card:#1c1c1f;--field:#2a2a2e;--line:#444;--acc:#2f6fed;--onacc:#fff;--sec:#33343a;--bar:#18181b;--btn:#2a2a2e;--rec:#e24b4a;--stage:#000}
 :root[data-theme=oled]{--bg:#000;--fg:#d6d6d6;--muted:#7a7a7a;--card:#0c0c0c;--field:#151515;--line:#2a2a2a;--acc:#2fbf71;--onacc:#000;--sec:#1a1a1a;--bar:#000;--btn:#111;--stage:#000}
@@ -140,6 +140,7 @@ button:disabled{opacity:.4}
 #vwContent img,#vwContent video{max-width:100%;max-height:100%}
 .prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;width:240px;margin:10px auto 0}
 .prog div{height:100%;background:var(--acc);width:0}
+.phrase{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.15rem;padding:10px 12px;margin-top:8px;border-radius:8px;background:var(--field);border:1px solid var(--line);word-break:break-all;user-select:all}
 .hhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .hhead h1{flex:1;margin:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:12px}
@@ -214,6 +215,13 @@ button:disabled{opacity:.4}
       </div>
       <div class="small" style="margin-top:8px">Ce lien contient la clé secrète : ne l'envoyez qu'à vous-même. « Nouvelle clé » déconnecte tous les visionneurs.</div>
     </div>
+    <div class="card">
+      <h3>🔑 Rejoindre un appareil qui regarde</h3>
+      <div class="small">Autre possibilité que le QR code : tapez la phrase secrète affichée sur l'appareil qui regarde (TeleCam doit y être ouvert).</div>
+      <input id="jPhrase" placeholder="tigre-lune-riviere-4271" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:8px">
+      <div class="row"><button id="jBtn" data-ic="link">Rejoindre</button></div>
+      <div class="small" id="jStatus" style="margin-top:6px"></div>
+    </div>
     <div class="small" id="cWl"></div>
   </div>
   <div class="row"><button class="sec" id="cSwitchMode" data-ic="swap">Changer de mode</button></div>
@@ -245,6 +253,20 @@ button:disabled{opacity:.4}
     <p class="small" style="margin-top:14px">Sans appareil photo : envoyez-vous le lien (bouton « Partager » sur la caméra) et collez-le ici.</p>
     <input id="vLinkInput" placeholder="https://…#id=…&k=…">
     <div class="row"><button class="sec" id="vLinkBtn">Ajouter avec ce lien</button></div>
+  </div>
+  <div class="card">
+    <h3>🔑 Phrase secrète de cet appareil</h3>
+    <div class="small">Une caméra peut rejoindre cet appareil en tapant cette phrase, sans QR code. TeleCam doit être ouvert ici à ce moment-là.</div>
+    <div class="fld"><label for="phOn">Accepter les caméras par phrase secrète</label><input type="checkbox" id="phOn"></div>
+    <div id="phBox" class="hidden">
+      <div class="phrase" id="phText"></div>
+      <div class="row">
+        <button class="sec" id="phCopy" data-ic="copy">Copier</button>
+        <button class="sec" id="phEdit" data-ic="edit">Modifier</button>
+        <button class="sec" id="phNew" data-ic="key">Nouvelle phrase</button>
+      </div>
+      <div class="small" id="phStatus" style="margin-top:6px"></div>
+    </div>
   </div>
 </div>
 
@@ -403,7 +425,7 @@ button:disabled{opacity:.4}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION = '0.5.0';
+const VERSION = '0.5.1';
 const $ = s => document.querySelector(s);
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -506,6 +528,27 @@ const Carnet = {
   try { const c = JSON.parse(old); if (c && c.id && c.k) { Carnet.add(c); if (!LS.get('cv.cur')) LS.set('cv.cur', c.id); } } catch (e) {}
   LS.del('cv.cam');
 })();
+/* ---------- Phrase secrète ----------
+   La phrase donne, par SHA-256, une adresse de rendez-vous sur le relais et une preuve.
+   La phrase elle-même ne circule jamais. */
+const WORDS = ('abeille arbre argent aube avion balcon baleine bambou banane barque bateau biscuit bougie boussole branche brique '
+  + 'cabane cactus camion canard castor cerise chapeau chateau chaton citron colline comete corail coton crayon dauphin desert '
+  + 'domino dragon echarpe eclair epice etoile falaise faucon fenetre fleuve foret fraise fusee galet gazelle girafe glacier '
+  + 'grenier guitare hamac hibou horizon igloo jardin jasmin kiwi lagune lampe lavande lezard licorne lion loutre lune mangue '
+  + 'marmotte melon meteore miroir montagne mouette nuage oasis olive orage orange ours panda papillon paquebot pelican phare '
+  + 'piano pinceau pirate planete plume pomme prairie puits radeau raisin renard requin riviere rocher ruban sable sapin '
+  + 'satellite saumon soleil source tambour tigre tonnerre tortue toucan train tulipe valise vanille velo violon volcan zebre').split(' ');
+function genPhrase() {
+  const r = crypto.getRandomValues(new Uint32Array(4));
+  return [0, 1, 2].map(i => WORDS[r[i] % WORDS.length]).join('-') + '-' + String(r[3] % 10000).padStart(4, '0');
+}
+const normPhrase = p => String(p).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+async function derivePhrase(p) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('telecam-rdv:' + normPhrase(p))));
+  const h = Array.from(d, b => b.toString(16).padStart(2, '0')).join('');
+  return { rid: 'tr-' + h.slice(0, 20), proof: h.slice(20, 52) };
+}
+
 const safeName = n => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'camera';
 
 async function scanAndPair() {
@@ -571,6 +614,7 @@ const ICON = {
   rotate: '<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/>',
   spy: '<path d="M2.5 10.5h19"/><path d="M6 10.5V6a2 2 0 0 1 2-2h1.5l2.5 1.5L14.5 4H16a2 2 0 0 1 2 2v4.5"/><path d="M6 8.5h12"/><circle cx="7.5" cy="16.5" r="3"/><circle cx="16.5" cy="16.5" r="3"/><path d="M10.5 16.5h3"/>',
   media: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-9 8"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   play: '<path d="M7 4.5v15l12.5-7.5z"/>',
@@ -1438,6 +1482,33 @@ function initCamera() {
     updateWatch();
     if (LS.get('cv.stealth') === '1') enterStealth(); // reprend le mode discret après une mise à jour
   }
+  function jStatus(t) { $('#jStatus').textContent = t; }
+  $('#jBtn').addEventListener('click', async () => {
+    const ph = $('#jPhrase').value.trim();
+    if (normPhrase(ph).length < 6) { jStatus('Phrase trop courte.'); return; }
+    $('#jBtn').disabled = true;
+    jStatus('Recherche de l’appareil…');
+    let rd;
+    try { rd = await derivePhrase(ph); } catch (e) { jStatus('Impossible ici (page non sécurisée ?)'); $('#jBtn').disabled = false; return; }
+    const tp = new Peer({ debug: 1 });
+    let done = false;
+    const notFound = 'Appareil introuvable : vérifiez la phrase et que TeleCam y est ouvert avec la phrase activée.';
+    const finish = msg => {
+      if (done) return;
+      done = true; clearTimeout(to); jStatus(msg); $('#jBtn').disabled = false;
+      setTimeout(() => { try { tp.destroy(); } catch (e) {} }, 1500);
+    };
+    const to = setTimeout(() => finish(notFound), 20000);
+    tp.on('open', () => {
+      const c = tp.connect(rd.rid, { reliable: true });
+      c.on('open', () => c.send({ type: 'join', proof: rd.proof, id: camId, k: key, n: camName(), v: VERSION }));
+      c.on('data', m => {
+        if (m && m.type === 'joined') { finish('✓ Caméra ajoutée à « ' + (m.dev || 'l’appareil') + ' ».'); $('#jPhrase').value = ''; }
+        else if (m && m.type === 'join-denied') finish('Phrase refusée.');
+      });
+    });
+    tp.on('error', e => finish(e.type === 'peer-unavailable' ? notFound : 'Erreur réseau : ' + e.type));
+  });
   function camUpdate(v) {
     if (clip) { setTimeout(() => camUpdate(v), 5000); return; } // attend la fin du clip en cours
     if (selfUpdate(v, () => { status('Mise à jour vers la version ' + v + '…'); broadcast({ type: 'updating', v }); })) return;
@@ -1760,6 +1831,73 @@ function initViewer() {
   }
   $('#bHome').addEventListener('click', openHome);
 
+  /* --- Phrase secrète : une caméra peut rejoindre cet appareil --- */
+  let rdvPeer = null, rdvTries = 0;
+  const phStatus = t => { $('#phStatus').textContent = t; };
+  function showPhrase() {
+    const on = LS.get('cv.phraseOn') === '1';
+    $('#phOn').checked = on;
+    $('#phBox').classList.toggle('hidden', !on);
+    $('#phText').textContent = LS.get('cv.phrase') || '';
+  }
+  function stopRdv() { if (rdvPeer) { const p = rdvPeer; rdvPeer = null; try { p.destroy(); } catch (e) {} } }
+  async function startRdv() {
+    stopRdv();
+    const ph = LS.get('cv.phrase');
+    if (LS.get('cv.phraseOn') !== '1' || !ph) return;
+    let rd;
+    try { rd = await derivePhrase(ph); } catch (e) { phStatus('Indisponible ici (page non sécurisée ?)'); return; }
+    if (LS.get('cv.phrase') !== ph) return; // phrase changée entre-temps
+    phStatus('Activation…');
+    const p = new Peer(rd.rid, { debug: 1 });
+    rdvPeer = p;
+    p.on('open', () => { rdvTries = 0; phStatus('✓ Prêt : une caméra peut rejoindre cet appareil avec cette phrase.'); });
+    p.on('connection', c => {
+      c.on('data', m => {
+        if (!m || m.type !== 'join') return;
+        if (m.proof !== rd.proof || !m.id || !m.k) { c.send({ type: 'join-denied' }); setTimeout(() => c.close(), 500); return; }
+        Carnet.add({ id: String(m.id), k: String(m.k), name: String(m.n || '').slice(0, 30) });
+        c.send({ type: 'joined', dev: devName() });
+        setTimeout(() => { try { c.close(); } catch (e) {} }, 1500);
+        syncLinks();
+        anyToast('📷 Caméra « ' + (m.n || m.id) + ' » ajoutée par phrase secrète');
+      });
+    });
+    p.on('disconnected', () => setTimeout(() => { if (p === rdvPeer && !p.destroyed && p.disconnected) p.reconnect(); }, 3000));
+    p.on('error', e => {
+      if (p !== rdvPeer) return;
+      if (e.type === 'unavailable-id') {
+        phStatus('Cette phrase est déjà active sur un autre appareil ouvert (ou la page vient d’être rechargée). Nouvel essai…');
+        if (++rdvTries < 30) setTimeout(() => { if (p === rdvPeer) startRdv(); }, 10000);
+      } else if (['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected'].includes(e.type)) {
+        phStatus('Réseau indisponible, nouvel essai…');
+        setTimeout(() => { if (p === rdvPeer) startRdv(); }, 8000);
+      }
+    });
+  }
+  $('#phOn').addEventListener('change', e => {
+    if (e.target.checked) { if (!LS.get('cv.phrase')) LS.set('cv.phrase', genPhrase()); LS.set('cv.phraseOn', '1'); }
+    else { LS.del('cv.phraseOn'); stopRdv(); phStatus(''); }
+    showPhrase(); startRdv();
+  });
+  $('#phNew').addEventListener('click', () => {
+    if (!confirm('Générer une nouvelle phrase ? L’ancienne ne fonctionnera plus (les caméras déjà ajoutées restent).')) return;
+    LS.set('cv.phrase', genPhrase()); showPhrase(); startRdv();
+  });
+  $('#phEdit').addEventListener('click', () => {
+    const v = prompt('Votre phrase secrète (au moins 16 caractères conseillés) :', LS.get('cv.phrase') || '');
+    if (v === null) return;
+    const n = normPhrase(v);
+    if (n.length < 8) { alert('Phrase trop courte (8 caractères minimum).'); return; }
+    if (n.length < 16 && !confirm('Phrase courte, donc plus facile à deviner. La garder quand même ?')) return;
+    LS.set('cv.phrase', n); showPhrase(); startRdv();
+  });
+  $('#phCopy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(LS.get('cv.phrase') || ''); setLabel($('#phCopy'), 'Copiée ✓'); setTimeout(() => setLabel($('#phCopy'), 'Copier'), 2000); }
+    catch (e) { prompt('Phrase secrète :', LS.get('cv.phrase') || ''); }
+  });
+  showPhrase();
+
   /* --- Ajout de caméras --- */
   $('#vScanBtn').addEventListener('click', scanAndPair);
   $('#vLinkBtn').addEventListener('click', () => {
@@ -1918,6 +2056,7 @@ function initViewer() {
   else if (links.size === 1) openPlayer(links.keys().next().value);
   else show('#vHome');
   startPeer(true);
+  startRdv();
 }
 
 /* =====================================================================

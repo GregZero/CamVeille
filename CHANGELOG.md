@@ -2,6 +2,10 @@
 
 Toutes les versions sont publiées sur https://gregzero.github.io/CamVeille/ (branche `main`).
 
+## 0.5.1 — 2026-12-09
+- **Appairage par phrase secrète** : l'appareil qui regarde peut activer une phrase permanente (générée, ex. `tigre-lune-riviere-4271`, ou choisie) ; une caméra la tape dans « Rejoindre un appareil qui regarde » et s'ajoute à son carnet, sans QR code.
+- La phrase ne circule jamais : elle sert à calculer (SHA-256) une adresse de rendez-vous et une preuve. Majuscules, accents et séparateurs sont ignorés à la saisie.
+
 ## 0.5.0 — 2026-12-09
 - **Plusieurs caméras** : chaque appareil qui regarde garde un **carnet de caméras** (les appairages existants sont repris automatiquement).
 - **Accueil en mosaïque** : toutes les caméras en direct avec leur nom et leur état ; un toucher ouvre le lecteur, bouton « Caméras » pour revenir.
