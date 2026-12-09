@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>TeleCam 0.8.0</title>
+<title>TeleCam 0.8.1</title>
 <style>
 :root{color-scheme:dark;--bg:#111;--fg:#eee;--muted:#888;--card:#1c1c1f;--field:#2a2a2e;--line:#444;--acc:#2f6fed;--onacc:#fff;--sec:#33343a;--bar:#18181b;--btn:#2a2a2e;--rec:#e24b4a;--stage:#000}
 :root[data-theme=oled]{--bg:#000;--fg:#d6d6d6;--muted:#7a7a7a;--card:#0c0c0c;--field:#151515;--line:#2a2a2a;--acc:#2fbf71;--onacc:#000;--sec:#1a1a1a;--bar:#000;--btn:#111;--stage:#000}
@@ -19,7 +19,11 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 .hidden{display:none!important}
 small,.small{color:var(--muted)}
 .small{font-size:.78rem;overflow-wrap:anywhere}
-.page{max-width:520px;margin:0 auto;padding:16px}
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+:root[data-topm=s]{--sat:max(env(safe-area-inset-top,0px),24px)}
+:root[data-topm=m]{--sat:max(env(safe-area-inset-top,0px),36px)}
+:root[data-topm=l]{--sat:max(env(safe-area-inset-top,0px),50px)}
+.page{max-width:520px;margin:0 auto;padding:calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal))}
 h1{font-size:1.3rem;margin:.2em 0 .6em}
 h1 small{font-size:.7rem;font-weight:400}
 .card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px}
@@ -41,7 +45,7 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
 #qrBig img{width:min(92vw,80vh);height:auto;image-rendering:pixelated}
 #cStatus{font-size:.9rem;color:var(--acc);margin:8px 0}
 #stealth{position:fixed;inset:0;background:#000;display:none;z-index:10;cursor:none;user-select:none}
-#stealth .info{position:absolute;left:0;right:0;bottom:30px;text-align:center;color:#555;font-size:.85rem;opacity:0;transition:opacity .3s;pointer-events:none}
+#stealth .info{position:absolute;left:0;right:0;bottom:calc(30px + var(--sab));text-align:center;color:#555;font-size:.85rem;opacity:0;transition:opacity .3s;pointer-events:none}
 #stealth.show .info{opacity:1;pointer-events:auto}
 #stealth button{margin-top:10px;background:#1a1a1a;color:#777}
 
@@ -49,17 +53,17 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
 #vApp{display:flex;flex-direction:column;height:100%}
 #stage{position:relative;flex:1;background:var(--stage);display:flex;align-items:center;justify-content:center;overflow:hidden}
 #video{width:100%;height:100%;object-fit:contain;background:transparent;flex-shrink:0;transition:transform .2s}
-.pill{position:absolute;top:10px;padding:5px 10px;border-radius:20px;font-size:.8rem;background:rgba(0,0,0,.6);color:#fff}
-#vStatus{left:10px}
+.pill{position:absolute;top:calc(10px + var(--sat));padding:5px 10px;border-radius:20px;font-size:.8rem;background:rgba(0,0,0,.6);color:#fff}
+#vStatus{left:calc(10px + var(--sal))}
 #vStatus::before{content:'●';margin-right:6px;color:#999}
 #vStatus.live::before{color:#3c3}
 #vStatus.wait::before{color:#fc3}
 #vStatus.err::before{color:#f44}
-#rec{right:10px;color:var(--rec);display:none}
-#crec{right:10px;top:42px;color:var(--rec);display:none;cursor:pointer}
+#rec{right:calc(10px + var(--sar));color:var(--rec);display:none}
+#crec{right:calc(10px + var(--sar));top:calc(42px + var(--sat));color:var(--rec);display:none;cursor:pointer}
 #crec.on{display:block}
 #rec.on{display:block}
-#bar{display:flex;gap:6px;padding:8px;justify-content:center;flex-wrap:wrap;background:var(--bar)}
+#bar{display:flex;gap:6px;padding:8px 8px calc(8px + var(--sab));justify-content:center;flex-wrap:wrap;background:var(--bar)}
 #bar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;color:var(--fg);background:transparent;border-radius:10px;width:48px;height:46px}
 #bar svg{width:22px;height:22px;flex-shrink:0}
 #bar .lb{display:none;font-size:.62rem;line-height:1}
@@ -111,7 +115,7 @@ body.sz-l.st-flottante #bar,body.sz-xl.st-flottante #bar{flex-wrap:wrap;justify-
 #scan button{position:relative;margin-top:14px}
 /* ---- Panneaux (réglages, médias) ---- */
 .panel{position:fixed;inset:0;z-index:15;background:var(--bg);overflow:auto}
-.panel header{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--bar);z-index:1}
+.panel header{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:calc(10px + var(--sat)) calc(12px + var(--sar)) 10px calc(12px + var(--sal));background:var(--bar);z-index:1}
 .panel header h2{flex:1;font-size:1.1rem;margin:0}
 .panel .body{max-width:640px;margin:0 auto;padding:12px}
 .card h3{margin:0 0 6px;font-size:1rem}
@@ -138,7 +142,7 @@ body.sz-l.st-flottante #bar,body.sz-xl.st-flottante #bar{flex-wrap:wrap;justify-
 .item.sel .chk{background:var(--acc);border-color:var(--acc);color:#fff}
 button:disabled{opacity:.4}
 #mView{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.96);display:flex;flex-direction:column}
-#mView .top{display:flex;gap:8px;align-items:center;padding:10px}
+#mView .top{display:flex;gap:8px;align-items:center;padding:calc(10px + var(--sat)) 10px 10px}
 #vwTitle{flex:1;font-size:.9rem;color:#bbb}
 #vwContent{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:8px}
 #vwContent img,#vwContent video{max-width:100%;max-height:100%}
@@ -175,7 +179,7 @@ body.role-view .needfull{display:none!important}
 #devCamOnly{display:contents}
 #devCamOnly.hidden{display:none!important}
 #cProc{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
-#toast{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;z-index:3;padding:8px 14px;border-radius:10px;font-size:.9rem;display:none;max-width:90%;text-align:center}
+#toast{position:absolute;bottom:calc(14px + var(--sab));left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;z-index:3;padding:8px 14px;border-radius:10px;font-size:.9rem;display:none;max-width:90%;text-align:center}
 </style>
 </head>
 <body>
@@ -385,6 +389,10 @@ body.role-view .needfull{display:none!important}
           <option value="pastilles">Pastilles rondes</option><option value="lignes">Lignes fines</option>
           <option value="libelles">Icône + libellé</option><option value="flottante">Barre flottante</option>
         </select></div>
+      <div class="fld"><label for="aTop">Marge en haut (encoche, objectif)</label>
+        <select id="aTop" style="width:auto">
+          <option value="auto">Automatique</option><option value="s">Petite</option><option value="m">Moyenne</option><option value="l">Grande</option>
+        </select></div>
       <div class="fld" id="aSizeRow"><label>Taille des boutons</label>
         <select id="aSize" style="width:auto">
           <option value="s">Petite</option><option value="m">Normale</option><option value="l">Grande</option><option value="xl">Très grande</option>
@@ -520,7 +528,7 @@ body.role-view .needfull{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION = '0.8.0';
+const VERSION = '0.8.1';
 const $ = s => document.querySelector(s);
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -755,7 +763,9 @@ document.querySelectorAll('button[data-ic]').forEach(b => {
 });
 const darkMQ = matchMedia('(prefers-color-scheme: light)');
 function applyLook() {
-  const t = LS.get('cv.theme') || 'nuit', st = LS.get('cv.style') || 'pastilles', sz = LS.get('cv.size') || 'm';
+  const t = LS.get('cv.theme') || 'nuit', st = LS.get('cv.style') || 'pastilles', sz = LS.get('cv.size') || 'm', tm = LS.get('cv.topm') || 'auto';
+  document.documentElement.dataset.topm = tm;
+  $('#aTop').value = tm;
   document.documentElement.dataset.theme = t === 'auto' ? (darkMQ.matches ? 'clair' : 'nuit') : t;
   document.body.className = (document.body.className.replace(/\b(st|sz)-\S+/g, '').trim() + ' st-' + st + ' sz-' + sz).trim();
   $('#aTheme').value = t; $('#aStyle').value = st; $('#aSize').value = sz;
@@ -764,6 +774,7 @@ function applyLook() {
 $('#aTheme').addEventListener('change', e => { LS.set('cv.theme', e.target.value); applyLook(); });
 $('#aStyle').addEventListener('change', e => { LS.set('cv.style', e.target.value); applyLook(); });
 $('#aSize').addEventListener('change', e => { LS.set('cv.size', e.target.value); applyLook(); });
+$('#aTop').addEventListener('change', e => { LS.set('cv.topm', e.target.value); applyLook(); });
 if (darkMQ.addEventListener) darkMQ.addEventListener('change', applyLook);
 applyLook();
 
@@ -1091,11 +1102,8 @@ function setMode(m) { if (m) LS.set('cv.mode', m); else LS.del('cv.mode'); locat
 function initCamera() {
   show('#cam');
   document.querySelector('meta[name=theme-color]').content = '#000000';
-  // Android ne masque l'heure, la batterie et les boutons du bas qu'en plein écran, accordé après un toucher.
-  // Dès le premier toucher, on passe en plein écran et on y reste (le mode discret à distance en profite).
-  document.addEventListener('click', () => {
-    if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
-  }, true);
+  // Plein écran uniquement en mode discret (Android l'accorde après un toucher) : ailleurs, la barre d'état
+  // d'Android occupe la zone de l'objectif et rien n'est caché.
   let camId = LS.get('cv.id'); if (!camId) { camId = 'cv-' + hex(10); LS.set('cv.id', camId); }
   let key = LS.get('cv.key'); if (!key) { key = hex(16); LS.set('cv.key', key); }
   const settings = { facing: 'environment', res: '720', audio: false };
@@ -1754,14 +1762,16 @@ function initCamera() {
     keepAwake();
     broadcast({ type: 'info', stealth: true });
   }
-  function exitStealth() {
+  function exitStealth(local) {
     stealth = false;
     LS.del('cv.stealth');
     document.documentElement.style.overflow = '';
     $('#stealth').style.display = 'none';
     $('#stealth').classList.remove('show');
     $('#cPreview').srcObject = stream;
-    // on reste en plein écran : il ne peut être rétabli à distance (geste requis par Android)
+    // Sortie sur place : on quitte le plein écran. Sortie à distance : on le garde, car il ne pourrait
+    // pas être rétabli à distance au prochain passage en mode discret (geste requis par Android).
+    if (local === true && document.fullscreenElement) document.exitFullscreen().catch(() => {});
     broadcast({ type: 'info', stealth: false });
   }
   let infoT;
@@ -1772,7 +1782,7 @@ function initCamera() {
     clearTimeout(infoT);
     infoT = setTimeout(() => $('#stealth').classList.remove('show'), 4000);
   });
-  $('#stealthExit').addEventListener('click', exitStealth);
+  $('#stealthExit').addEventListener('click', () => exitStealth(true));
   $('#cStealthBtn').addEventListener('click', enterStealth);
 
   /* --- Démarrage --- */

@@ -2,6 +2,12 @@
 
 Toutes les versions sont publiées sur https://gregzero.github.io/CamVeille/ (branche `main`).
 
+## 0.8.1 — 2026-12-09
+- **Encoche et objectif** : l'application installée s'ouvre désormais avec la barre d'état d'Android (plus rien de caché sous l'objectif) ; le plein écran est réservé au **mode discret** et à la **vidéo en plein écran**. *Réinstaller l'icône une fois pour en profiter.*
+- Marges automatiques (encoche en haut, barre de gestes en bas, côtés en paysage) sur toutes les pages, panneaux et indications sur la vidéo.
+- Réglage manuel **« Marge en haut »** (Apparence) : Automatique, Petite, Moyenne, Grande — pour les téléphones ou navigateurs qui signalent mal l'encoche.
+- Sortir du mode discret sur place quitte le plein écran ; à distance, il est conservé (il ne peut pas être rétabli sans toucher l'écran).
+
 ## 0.8.0 — 2026-12-09
 - **Enregistrer sur la caméra** (galerie) : durée au choix — 30 s, 1 min, 2 min, 5 min, 10 min ou **jusqu'à l'arrêt** (30 min maximum) — ; temps écoulé et total affichés, bouton **Arrêter** ; dernier choix mémorisé.
 - Indicateurs distincts dans le lecteur : **« ⏺ Ici · 0:42 »** (enregistrement sur cet appareil) et **« ⏺ Caméra · 0:42 / 2:00 »** (sur la caméra, toucher pour arrêter).
