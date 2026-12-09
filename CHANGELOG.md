@@ -2,6 +2,9 @@
 
 Toutes les versions sont publiées sur https://gregzero.github.io/CamVeille/ (branche `main`).
 
+## 0.6.1 — 2026-12-09
+- Barre du lecteur resserrée sur téléphone : les 10 boutons tiennent sur une ligne en taille normale.
+
 ## 0.6.0 — 2026-12-09
 - **Centre** : un appareil qui regarde peut **partager toutes ses caméras** (« Inviter un appareil » : QR code ou lien valable 24 h, une seule fois ; ou phrase secrète). Le nouvel appareil reçoit le carnet complet et se synchronise ensuite (ajouts, renommages, retraits).
 - **Droits par appareil** : chaque appareil invité reçoit de chaque caméra **sa propre clé**, « complet » ou « regarder seulement » (direct et consultation des médias, sans réglages, commandes ni suppression). Les droits sont **appliqués par la caméra elle-même**.

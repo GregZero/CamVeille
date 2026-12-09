@@ -1,6 +1,6 @@
-# Suivi du développement — CamVeille
+# Suivi du développement — TeleCam (ex-CamVeille)
 
-*Mis à jour le 9 décembre 2026 — version 0.3.11*
+*Mis à jour le 9 décembre 2026 — version 0.6.1*
 
 ## Historique des étapes
 
@@ -13,6 +13,9 @@
 | 08/12 | 0.3.2 – 0.3.3 | Mode discret à distance, sélection multiple ; mise à jour automatique après le bug de version. |
 | 09/12 | 0.3.4 – 0.3.6 | Application installable, Firefox, plein écran conservé après un toucher. |
 | 09/12 | 0.3.7 – 0.3.11 | Affichage des versions, thèmes, styles et tailles de boutons, icônes vectorielles partout, icône espion. |
+| 09/12 après-midi | 0.4.0 | Nouveau nom **TeleCam** ; nom unique par caméra ; caméra sur PC (suspension, barre de défilement). |
+| 09/12 | 0.5.0 – 0.5.1 | Plusieurs caméras (carnet, mosaïque, vidéo à la demande) ; phrase secrète permanente. |
+| 09/12 | 0.6.0 – 0.6.1 | Centre, carnet partagé, droits par appareil, révocation ; barre du lecteur resserrée. |
 
 ## Tests réalisés
 
@@ -21,11 +24,13 @@ Tests automatisés dans un Chrome sans interface (Playwright), avec une caméra 
 - **Deux appareils simulés reliés** (canal de messages entre deux pages) : liste des médias à distance, suppression unitaire et par lot, mode discret activé/désactivé à distance, affichage des versions.
 - Sélection multiple : téléchargement groupé (4/4) et suppression groupée.
 - Captures d'écran des thèmes, styles et tailles sur un écran de 390–400 px.
+- **0.5 / 0.6** : deux caméras (« Salon », « Garage »), un centre et deux appareils membres simulés dans le même navigateur (stockage séparé par page) : mosaïque, vidéo à la demande (une seule caméra émet dans le lecteur), renommage propagé, retrait d'une caméra, reprise d'un ancien appairage, phrase secrète (majuscules et espaces tolérés), invitation par QR (droits « regarder seulement » appliqués : suppression refusée par la caméra), passage en « complet », retrait d'un membre (clé supprimée sur la caméra, carnet du membre vidé à la synchro), adhésion par phrase.
 
 Tests réels (Greg) :
 - Vidéo en direct, appairage, galerie à distance : ✅
 - Mode discret à distance et suppression : ✅ après rechargement de la page du vieux téléphone (0.3.3)
 - Mode discret sans barre : installation sous **Firefox Android** + un toucher → ✅ « fonctionne assez bien » (0.3.6)
+- Caméra sur **PC Windows / Chrome** : mode discret ✅ (barre de défilement corrigée en 0.4.0) ; après verrouillage de session, l'image revient seule au déverrouillage ✅
 
 ## Bugs rencontrés et solutions
 
@@ -37,23 +42,29 @@ Tests réels (Greg) :
 | 0.3.3 | Barre du navigateur visible en mode discret | Plein écran refusé sans geste de l'utilisateur | Application installable (0.3.4) |
 | 0.3.4 | Heure, batterie et boutons Android visibles | Firefox ouvre l'application sans plein écran système | Premier toucher = plein écran conservé (0.3.6) |
 | 0.3.10 | Icône du mode discret ressemblant à une voiture | Dessin trop arrondi | Redessinée (chapeau + lunettes) avant publication |
+| 0.3.11 | Barre de défilement visible en mode discret sur PC | Page caméra plus haute que l'écran | Défilement bloqué en mode discret (0.4.0) |
+| 0.5.0 | Deuxième lien d'appairage ignoré si TeleCam déjà ouvert | Seul le « # » de l'adresse change, pas de rechargement | Écoute du changement d'adresse (avant publication) |
+| 0.6.0 | Mots coupés au milieu dans les petits textes | Règle de césure trop agressive | Césure seulement si nécessaire (avant publication) |
+| 0.6.0 | Barre du lecteur sur deux lignes | Bouton « Caméras » ajouté | Boutons resserrés sur téléphone (0.6.1) |
 
 ## À faire / feuille de route
 
 | Priorité | Évolution | Statut |
 |---|---|---|
-| Haute | **Gérer plusieurs vieux téléphones** depuis un même visionnage (liste des caméras, passage de l'une à l'autre) | Demandé, prévu dans une prochaine version |
-| Haute | **Partager le lien d'appairage depuis un appareil qui regarde** vers un autre (afficher le QR, Partager, Copier) | Demandé, prévu pour la prochaine version |
-| Haute | Décider des **accès séparés par appareil** (révocables un par un) et d'un accès « regarder seulement » | À discuter avec le partage de lien |
-| Moyenne | **Application Android native** pour la partie caméra : écran réellement éteint, démarrage automatique, Galerie Android, même protocole que la page | Prévue après validation de la version web |
+| — | Nom unique par caméra, plusieurs caméras, phrase secrète, centre, droits et révocation | ✅ Fait (0.4.0 → 0.6.0) |
+| Haute | Tests réels du multi-caméras et du centre (Greg) | À faire |
+| Moyenne | **Application Android native** pour la partie caméra : écran réellement éteint, démarrage automatique, Galerie Android, même protocole | Prévue |
 | Moyenne | Conversion des WebM en MP4 au téléchargement | Optionnelle |
-| Basse | Quelques secondes **avant** le mouvement dans les clips (pré-enregistrement) | Idée |
+| Basse | Pré-enregistrement de quelques secondes **avant** le mouvement | Idée |
+| Basse | Couleur ou icône par caméra dans la mosaïque | Proposée, non décidée |
 | — | Notifications page fermée via ntfy | **Écarté** (pas de service extérieur) |
 
 ## Décisions
-- Nom du projet : **CamVeille**, validé le 09/12.
-- Plusieurs vieux téléphones : à gérer dans une prochaine version (09/12).
+- Nom du projet : **CamVeille** validé le 09/12 au matin, puis renommé **TeleCam** le 09/12 après-midi (dépôt à renommer par Greg → `gregzero.github.io/TeleCam/`).
+- Plus de « vieux téléphone » : une caméra peut être un téléphone ou un PC, identifiée par son nom.
+- Phrase secrète **permanente** (pas de fenêtre limitée), générée et modifiable.
+- Centre et droits regroupés dans la 0.6.0 pour éviter de refaire la distribution des clés.
+- Adhésion par phrase : droits « regarder seulement » par défaut (réglable).
 
 ## Questions ouvertes
-- Accès par appareil et accès « regarder seulement » : à trancher avec le partage du lien.
-- Présentation des caméras multiples : liste, mosaïque, ou les deux.
+- Couleur ou icône par caméra : à décider.
