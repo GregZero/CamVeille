@@ -2,6 +2,13 @@
 
 Toutes les versions sont publiées sur https://gregzero.github.io/CamVeille/ (branche `main`).
 
+## 0.9.0 — 2026-12-09
+- **Accueil repensé** : les caméras toujours en haut (mosaïque + case « Ajouter »), **barre d'actions fixe** en bas (Ajouter, Partager, Réglages) et **tiroirs** qui montent par-dessus la mosaïque (fermeture d'un glissement vers le bas ou en touchant à côté).
+- Tiroir **Ajouter** : scanner un QR code, phrase secrète, coller un lien, rejoindre un centre — chacun avec une ligne d'explication.
+- Tiroir **Partager** : droits en deux boutons (Regarder seulement / Complet), invitation, appareils du centre avec leurs droits.
+- **Pastilles d'état** sous le titre (centre, phrase active, membre d'un centre, alerte) qui ouvrent le tiroir correspondant.
+- **Gérer** : retirer une caméra (✕) et **changer l'ordre** des vignettes (◀ ▶).
+
 ## 0.8.2 — 2026-12-09
 - **Écran assombri** sur la caméra quand personne ne la regarde à distance et que personne ne touche son écran (après 30 s, 1 min ou 5 min, réglable dans 🔋 Énergie) : voile noir, aperçu coupé ; un toucher ou un appareil qui regarde rallume tout.
 - « Couper la caméra quand elle ne sert à rien » s'applique aussi quand l'écran est assombri (plus seulement en mode discret).

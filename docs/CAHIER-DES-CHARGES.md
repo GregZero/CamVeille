@@ -1,6 +1,6 @@
 # Cahier des charges — TeleCam (ex-CamVeille)
 
-*Version du document : 0.7.0 — 9 décembre 2026*
+*Version du document : 0.9.0 — 9 décembre 2026*
 
 ## 1. Contexte et objectif
 
@@ -75,7 +75,15 @@ Réutiliser de **vieux téléphones ou des PC** comme **caméras de surveillance
 - **F42** — Réglages d'énergie de la caméra (sur place ou à distance) : qualité, images par seconde, débit maximal du direct, fréquence d'analyse du mouvement, mise en veille de la caméra quand elle ne sert à rien, préréglages.
 - **F43** — Panneau de réglages en deux groupes : la caméra (réglages enregistrés sur elle) et cet appareil (réglages locaux).
 
-### 3.10 Maintenance
+### 3.10 Enregistrements, affichage et ergonomie
+- **F44** — Enregistrement sur la caméra lancé à distance : durée au choix (30 s, 1, 2, 5, 10 min) ou jusqu'à l'arrêt (30 min max), temps écoulé / total affiché, arrêt à distance ; jamais raccourci par une détection en cours.
+- **F45** — Distinction claire « ici » (appareil qui regarde) / « sur la caméra » : libellés, icônes et indicateurs séparés (« ⏺ Ici », « ⏺ Caméra »). Le mot « clip » est remplacé par « enregistrement ».
+- **F46** — Encoche et objectif : plein écran seulement en mode discret et en vidéo plein écran ; marges automatiques (haut, bas, côtés) ; réglage manuel de la marge du haut.
+- **F47** — Écran de la caméra assombri (voile, aperçu coupé) quand personne ne regarde ni ne le touche, délai réglable.
+- **F48** — Accueil du visionnage : mosaïque en haut avec case « Ajouter », barre Ajouter / Partager / Réglages, tiroirs, pastilles d'état, mode « Gérer » (retrait, ordre des caméras).
+- **F49** — Icônes : rotation (deux flèches en cercle), caméra avant / arrière (deux téléphones, face et dos), « Reconnecter » (flèche unique).
+
+### 3.11 Maintenance
 - **F28** — Mise à jour automatique : comparaison des versions à la connexion, rechargement de l'appareil le plus ancien, vérification périodique (30 min) sur le vieux téléphone, sans couper un clip en cours.
 - **F29** — Versions des deux appareils affichées côté visionnage.
 - **F30** — Installation comme application (manifeste, icônes, affichage plein écran).

@@ -3,7 +3,7 @@
 **Transformez de vieux téléphones ou des PC en caméras de surveillance discrètes, consultables depuis un autre téléphone ou un PC. Sans serveur à vous, sans compte, sans abonnement.**
 
 👉 **Application :** https://gregzero.github.io/TeleCam/
-Version actuelle : **0.7.0** · [Journal des versions](CHANGELOG.md) · [Cahier des charges](docs/CAHIER-DES-CHARGES.md) · [Suivi du développement](docs/SUIVI.md)
+Version actuelle : **0.9.0** · [Journal des versions](CHANGELOG.md) · [Cahier des charges](docs/CAHIER-DES-CHARGES.md) · [Suivi du développement](docs/SUIVI.md)
 
 *TeleCam s'appelait auparavant CamVeille.*
 
@@ -26,11 +26,12 @@ Version actuelle : **0.7.0** · [Journal des versions](CHANGELOG.md) · [Cahier 
 - **Stockage local** des photos et clips, avec taille maximale et durée de conservation.
 - **Accès à cette caméra** : liste des appareils autorisés, avec leurs droits, et retrait un par un.
 - **Batterie** visible à distance (Chrome, Edge…), avec alertes chargeur débranché et batterie faible.
-- **Économie d'énergie** réglable : qualité, images par seconde, débit, fréquence d'analyse, caméra coupée quand elle ne sert à rien.
+- **Économie d'énergie** réglable : qualité, images par seconde, débit, fréquence d'analyse, écran assombri et caméra coupée quand elle ne sert à rien.
 
 **Sur l'appareil qui regarde**
-- **Mosaïque de toutes les caméras** en direct, alertes de mouvement avec le nom de la caméra.
-- Lecteur : direct, son, lampe, changement de caméra, rotation, plein écran, **enregistrement** et **photo**.
+- **Accueil** : mosaïque de toutes les caméras en direct (ordre personnalisable), barre Ajouter / Partager / Réglages, tiroirs, pastilles d'état ; alertes de mouvement et de batterie avec le nom de la caméra.
+- Lecteur : direct, son, lampe, caméra avant / arrière, rotation, plein écran, **enregistrement et photo ici** (sur l'appareil qui regarde).
+- **Enregistrement et photo sur la caméra** : durée au choix (30 s à 10 min) ou jusqu'à l'arrêt, temps affiché, arrêt à distance.
 - **Galerie** des médias de chaque caméra : lecture, téléchargement, suppression, sélection multiple.
 - **Réglages à distance** de toute la surveillance.
 
@@ -42,7 +43,7 @@ Version actuelle : **0.7.0** · [Journal des versions](CHANGELOG.md) · [Cahier 
 
 **Partout**
 - 6 **thèmes**, 4 **styles** et 4 **tailles** de boutons, au choix sur chaque appareil.
-- **Installable comme une application** (icône, plein écran).
+- **Installable comme une application** (icône), adaptée aux encoches et objectifs en façade (marges automatiques, réglage manuel).
 - **Mise à jour automatique** de tous les appareils.
 
 ---
@@ -61,8 +62,8 @@ Version actuelle : **0.7.0** · [Journal des versions](CHANGELOG.md) · [Cahier 
     <td align="center"><img src="docs/captures/07-zone-de-detection.png" width="240" alt="Zone de détection"><br><sub>Réglages et zone de détection</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/captures/10-centre.png" width="240" alt="Centre"><br><sub>Phrase secrète et centre</sub></td>
-    <td align="center"><img src="docs/captures/11-invitation.png" width="240" alt="Invitation"><br><sub>Inviter un appareil</sub></td>
+    <td align="center"><img src="docs/captures/10-centre.png" width="240" alt="Centre"><br><sub>Tiroir « Partager » (centre)</sub></td>
+    <td align="center"><img src="docs/captures/13-ajouter.png" width="240" alt="Ajouter"><br><sub>Tiroir « Ajouter »</sub></td>
     <td align="center"><img src="docs/captures/12-acces-camera.png" width="240" alt="Accès"><br><sub>Accès à une caméra</sub></td>
   </tr>
 </table>
@@ -104,9 +105,9 @@ flowchart LR
 ## Démarrage rapide
 
 1. **Sur la caméra** (vieux téléphone ou PC) : ouvrez https://gregzero.github.io/TeleCam/, choisissez **« Cet appareil est la caméra »**, donnez-lui un **nom** et touchez **Démarrer la caméra**.
-2. **Sur l'appareil qui regarde** : ouvrez la même adresse, choisissez **« Regarder une caméra »**, puis **Scanner le QR code** affiché par la caméra. Autre possibilité : activez la **phrase secrète** et tapez-la sur la caméra dans « Rejoindre un appareil qui regarde ».
-3. **Pour d'autres personnes** : sur votre appareil, **« Inviter un appareil »** (centre), choisissez les droits et faites scanner le QR code.
-4. **Sur un téléphone caméra** : installez TeleCam comme application (menu ⋮ → « Ajouter à l'écran d'accueil » ou « Installer »), lancez-la depuis son icône, touchez l'écran une fois, puis passez en **mode discret**.
+2. **Sur l'appareil qui regarde** : ouvrez la même adresse, choisissez **« Regarder une caméra »**, puis **Ajouter → Scanner son QR code**. Autre possibilité : **Ajouter → Phrase secrète**, puis tapez-la sur la caméra dans « Rejoindre un appareil qui regarde ».
+3. **Pour d'autres personnes** : sur votre appareil, **Partager → Inviter un appareil**, choisissez les droits et faites scanner le QR code.
+4. **Sur un téléphone caméra** : installez TeleCam comme application (menu ⋮ → « Ajouter à l'écran d'accueil » ou « Installer »), lancez-la depuis son icône, puis passez en **mode discret** (touchez l'écran noir une fois pour masquer les barres d'Android).
 
 ### Réglages conseillés
 **Téléphone caméra** : branché sur secteur, luminosité au minimum ; Options pour les développeurs → **« Rester activé »** ; pas d'optimisation de batterie pour le navigateur ; épinglage d'écran.

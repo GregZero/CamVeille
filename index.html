@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>TeleCam 0.8.2</title>
+<title>TeleCam 0.9.0</title>
 <style>
 :root{color-scheme:dark;--bg:#111;--fg:#eee;--muted:#888;--card:#1c1c1f;--field:#2a2a2e;--line:#444;--acc:#2f6fed;--onacc:#fff;--sec:#33343a;--bar:#18181b;--btn:#2a2a2e;--rec:#e24b4a;--stage:#000}
 :root[data-theme=oled]{--bg:#000;--fg:#d6d6d6;--muted:#7a7a7a;--card:#0c0c0c;--field:#151515;--line:#2a2a2a;--acc:#2fbf71;--onacc:#000;--sec:#1a1a1a;--bar:#000;--btn:#111;--stage:#000}
@@ -163,6 +163,39 @@ body.role-view .needfull{display:none!important}
 .tile .tname{display:flex;gap:6px;align-items:center}
 .tile .tname .tn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile .tbat{font-size:.75rem;color:var(--muted);white-space:nowrap}
+#vHome{padding-bottom:calc(96px + var(--sab))}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 10px}
+.chip{font-size:.78rem;padding:4px 10px;border-radius:14px;background:var(--field);border:1px solid var(--line);color:var(--fg);cursor:pointer}
+.chip.warn{border-color:var(--rec);color:var(--rec)}
+.tile.addtile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed var(--line);background:transparent;color:var(--muted);cursor:pointer;min-height:120px}
+.tile.addtile svg{width:26px;height:26px}
+.tiles.edit .addtile{display:none}
+.tile .tmove{display:none;position:absolute;left:6px;bottom:6px;gap:4px}
+.tiles.edit .tmove{display:flex}
+.tile .tmove button{padding:4px 10px}
+.hbar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:8px;padding:10px calc(12px + var(--sar)) calc(12px + var(--sab)) calc(12px + var(--sal));background:var(--bar);border-top:1px solid var(--line)}
+.hbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;font-size:.85rem;border-radius:14px}
+.hbar button svg{width:22px;height:22px}
+body.st-lignes .hbar button,body.st-pastilles .hbar button,body.st-flottante .hbar button{flex-direction:column}
+.sheet{position:fixed;inset:0;z-index:14;background:rgba(0,0,0,.55);display:flex;align-items:flex-end}
+.sheetbox{width:100%;max-width:640px;margin:0 auto;max-height:88vh;overflow:auto;background:var(--card);border-radius:18px 18px 0 0;padding:8px calc(16px + var(--sar)) calc(18px + var(--sab)) calc(16px + var(--sal));transition:transform .2s}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:2px auto 8px;cursor:grab}
+.sheethead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.sheethead h3{flex:1;margin:0}
+.sclose{padding:6px 10px}
+.opt{display:flex;flex-direction:column;border-bottom:1px solid var(--line);padding:4px 0}
+.opt:last-child{border-bottom:0}
+.optbtn{flex-direction:row;align-items:center;gap:12px;background:transparent;color:var(--fg);padding:10px 0;border-radius:0;text-align:left;width:100%}
+.opt summary{display:flex;align-items:center;gap:12px;padding:10px 0;cursor:pointer;list-style:none}
+.opt summary::-webkit-details-marker{display:none}
+.oi{width:38px;height:38px;border-radius:10px;background:var(--field);color:var(--acc);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.oi svg{width:22px;height:22px}
+.ot{flex:1;display:flex;flex-direction:column;font-size:.98rem}
+.ot small{font-size:.78rem;color:var(--muted)}
+.optbody{padding:0 0 10px 50px}
+.seg{display:flex;background:var(--field);border-radius:10px;padding:3px;margin:12px 0 10px}
+.seg button{flex:1;background:transparent;color:var(--muted);padding:8px 4px;border-radius:8px}
+.seg button.on{background:var(--acc);color:var(--onacc)}
 .hhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .hhead h1{flex:1;margin:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:12px}
@@ -263,64 +296,86 @@ body.role-view .needfull{display:none!important}
   </div>
 </div>
 
-<!-- ===== Mode visionnage : accueil (mosaïque des caméras) ===== -->
+<!-- ===== Mode visionnage : accueil (mosaïque + barre d'actions + tiroirs) ===== -->
 <div id="vHome" class="page hidden">
   <div class="hhead">
     <h1>TeleCam <small id="ver3"></small></h1>
     <button class="sec hidden" id="hEdit" data-ic="edit">Gérer</button>
-    <button class="sec" id="hCfg" data-ic="cfg">Réglages</button>
   </div>
+  <div id="hChips" class="chips"></div>
   <div id="hToast" class="card hidden"></div>
   <div id="hGrid" class="tiles"></div>
-  <div id="hEmpty" class="card hidden">
-    <p>Aucune caméra sur cet appareil pour l'instant.</p>
-    <p class="small">Démarrez TeleCam en mode caméra sur un téléphone ou un PC : il affiche un QR code.</p>
+  <div id="hEmpty" class="small hidden" style="text-align:center;margin:4px 0 12px">Aucune caméra pour l'instant : démarrez TeleCam en mode caméra sur un téléphone ou un PC, puis touchez « Ajouter ».</div>
+  <div class="hbar">
+    <button id="hAddBtn" data-ic="plus">Ajouter</button>
+    <button class="sec" id="hShareBtn" data-ic="users">Partager</button>
+    <button class="sec" id="hCfg" data-ic="cfg">Réglages</button>
   </div>
-  <div class="card">
-    <h3>Ajouter une caméra</h3>
-    <button id="vScanBtn" class="big" data-ic="scan">Scanner le QR code</button>
-    <p class="small" style="margin-top:14px">Sans appareil photo : envoyez-vous le lien (bouton « Partager » sur la caméra) et collez-le ici.</p>
-    <input id="vLinkInput" placeholder="https://…#id=…&k=…">
-    <div class="row"><button class="sec" id="vLinkBtn">Ajouter avec ce lien</button></div>
-  </div>
-  <div class="card">
-    <h3>🔑 Phrase secrète de cet appareil</h3>
-    <div class="small">Une caméra, ou un appareil qui veut rejoindre ce centre, peut taper cette phrase au lieu de scanner un QR code. TeleCam doit être ouvert ici à ce moment-là.</div>
-    <div class="fld"><label for="phOn">Accepter les caméras par phrase secrète</label><input type="checkbox" id="phOn"></div>
-    <div id="phBox" class="hidden">
-      <div class="phrase" id="phText"></div>
-      <div class="row">
-        <button class="sec" id="phCopy" data-ic="copy">Copier</button>
-        <button class="sec" id="phEdit" data-ic="edit">Modifier</button>
-        <button class="sec" id="phNew" data-ic="key">Nouvelle phrase</button>
+</div>
+
+<!-- ===== Tiroir « Ajouter » ===== -->
+<div id="sheetAdd" class="sheet hidden">
+  <div class="sheetbox">
+    <div class="grab"></div>
+    <div class="sheethead"><h3>Ajouter une caméra</h3><button class="sec sclose" data-ic="x" title="Fermer"></button></div>
+    <button class="opt optbtn" id="vScanBtn"><span class="oi" data-oi="scan"></span><span class="ot">Scanner son QR code<small>affiché sur la caméra (ou une invitation de centre)</small></span></button>
+    <details class="opt" id="optPhrase">
+      <summary><span class="oi" data-oi="key"></span><span class="ot">Phrase secrète<small>une caméra la tape pour rejoindre cet appareil</small></span></summary>
+      <div class="optbody">
+        <div class="fld"><label for="phOn">Accepter les caméras par phrase secrète</label><input type="checkbox" id="phOn"></div>
+        <div id="phBox" class="hidden">
+          <div class="phrase" id="phText"></div>
+          <div class="row">
+            <button class="sec" id="phCopy" data-ic="copy">Copier</button>
+            <button class="sec" id="phEdit" data-ic="edit">Modifier</button>
+            <button class="sec" id="phNew" data-ic="key">Nouvelle phrase</button>
+          </div>
+          <div class="small" id="phStatus" style="margin-top:6px"></div>
+        </div>
+        <div class="small" style="margin-top:6px">Elle sert aussi aux appareils qui veulent rejoindre ce centre. TeleCam doit être ouvert ici à ce moment-là.</div>
       </div>
-      <div class="small" id="phStatus" style="margin-top:6px"></div>
-    </div>
+    </details>
+    <details class="opt" id="optLink">
+      <summary><span class="oi" data-oi="link"></span><span class="ot">Coller un lien<small>reçu par message ou e-mail (bouton « Partager » de la caméra)</small></span></summary>
+      <div class="optbody">
+        <input id="vLinkInput" placeholder="https://…#id=…&k=…">
+        <div class="row"><button class="sec" id="vLinkBtn">Ajouter avec ce lien</button></div>
+      </div>
+    </details>
+    <details class="opt" id="optJoin">
+      <summary><span class="oi oi2" data-oi="users"></span><span class="ot">Rejoindre un centre<small>recevoir toutes les caméras d'un autre appareil</small></span></summary>
+      <div class="optbody">
+        <div id="memIn" class="hidden">
+          <div class="small" id="memInfo"></div>
+          <div class="row">
+            <button class="sec" id="memSync" data-ic="swap">Synchroniser</button>
+            <button class="danger" id="memLeave" data-ic="x">Quitter le centre</button>
+          </div>
+        </div>
+        <div id="memOut">
+          <div class="small">Scannez son QR code d'invitation (« Scanner son QR code » ci-dessus) ou tapez sa phrase secrète :</div>
+          <input id="hjPhrase" placeholder="phrase secrète du centre" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:8px">
+          <div class="row"><button class="sec" id="hjBtn" data-ic="link">Rejoindre</button></div>
+        </div>
+        <div class="small" id="hjStatus" style="margin-top:6px"></div>
+      </div>
+    </details>
   </div>
-  <div class="card">
-    <h3>👥 Partager mes caméras (centre)</h3>
-    <div class="small">Invitez un autre téléphone ou PC : il recevra toutes vos caméras, avec ses propres droits, modifiables ou révocables à tout moment.</div>
+</div>
+
+<!-- ===== Tiroir « Partager » (centre) ===== -->
+<div id="sheetShare" class="sheet hidden">
+  <div class="sheetbox">
+    <div class="grab"></div>
+    <div class="sheethead"><h3>Partager mes caméras</h3><button class="sec sclose" data-ic="x" title="Fermer"></button></div>
+    <div class="small">L'appareil invité reçoit toutes vos caméras, avec ses propres droits, modifiables ou révocables à tout moment.</div>
     <div class="small hidden" id="hubWarn" style="color:var(--rec)">TeleCam semble ouvert dans un autre onglet : le centre n’est disponible que dans un seul.</div>
-    <div class="row"><button id="hubInvite" data-ic="share">Inviter un appareil</button></div>
+    <div class="seg" id="shRole"><button data-r="view" class="on">Regarder seulement</button><button data-r="full">Complet</button></div>
+    <button id="hubInvite" class="big" data-ic="share">Inviter un appareil (QR code)</button>
+    <h4 class="small" style="margin:14px 0 2px">Appareils du centre</h4>
+    <div id="hubMembers"></div>
     <div class="fld"><label for="phRole">Droits des appareils qui rejoignent par phrase secrète</label>
       <select id="phRole" style="width:auto"><option value="view">Regarder seulement</option><option value="full">Complet</option></select></div>
-    <div id="hubMembers"></div>
-  </div>
-  <div class="card">
-    <h3>🔗 Rejoindre un centre</h3>
-    <div id="memIn" class="hidden">
-      <div class="small" id="memInfo"></div>
-      <div class="row">
-        <button class="sec" id="memSync" data-ic="swap">Synchroniser</button>
-        <button class="danger" id="memLeave" data-ic="x">Quitter le centre</button>
-      </div>
-    </div>
-    <div id="memOut">
-      <div class="small">Pour recevoir toutes les caméras d’un autre appareil : scannez son QR code d’invitation (bouton « Scanner le QR code » ci-dessus), ou tapez sa phrase secrète.</div>
-      <input id="hjPhrase" placeholder="phrase secrète du centre" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:8px">
-      <div class="row"><button class="sec" id="hjBtn" data-ic="link">Rejoindre</button></div>
-    </div>
-    <div class="small" id="hjStatus" style="margin-top:6px"></div>
   </div>
 </div>
 
@@ -532,7 +587,7 @@ body.role-view .needfull{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION = '0.8.2';
+const VERSION = '0.9.0';
 const $ = s => document.querySelector(s);
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -641,7 +696,8 @@ const Carnet = {
     return e;
   },
   remove(id) { this.save(this.all().filter(x => x.id !== id)); LS.del('cv.rot.' + id); },
-  update(id, patch) { const l = this.all(), x = l.find(c => c.id === id); if (x) { Object.assign(x, patch); this.save(l); } }
+  update(id, patch) { const l = this.all(), x = l.find(c => c.id === id); if (x) { Object.assign(x, patch); this.save(l); } },
+  move(id, d) { const l = this.all(), i = l.findIndex(c => c.id === id), j = i + d; if (i < 0 || j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; this.save(l); }
 };
 (function migrate() { // 0.4 et avant : une seule caméra dans « cv.cam »
   const old = LS.get('cv.cam');
@@ -736,6 +792,8 @@ const ICON = {
   spy: '<path d="M2.5 10.5h19"/><path d="M6 10.5V6a2 2 0 0 1 2-2h1.5l2.5 1.5L14.5 4H16a2 2 0 0 1 2 2v4.5"/><path d="M6 8.5h12"/><circle cx="7.5" cy="16.5" r="3"/><circle cx="16.5" cy="16.5" r="3"/><path d="M10.5 16.5h3"/>',
   media: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-9 8"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.7.8 2.7 2.6 3 5.2"/>',
   grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   play: '<path d="M7 4.5v15l12.5-7.5z"/>',
@@ -759,6 +817,7 @@ function setLabel(b, text) { // change le texte d'un bouton à icône sans perdr
   const t = b.querySelector('.t');
   if (t) t.textContent = text; else b.textContent = text;
 }
+document.querySelectorAll('[data-oi]').forEach(el => { el.innerHTML = svgIcon(el.dataset.oi); });
 document.querySelectorAll('button[data-ic]').forEach(b => {
   if (b.closest('#bar')) { setIcon(b, b.dataset.ic); return; }
   b.dataset.lb = b.textContent.trim();
@@ -2193,6 +2252,7 @@ function initViewer() {
     $('#memIn').classList.toggle('hidden', !h);
     $('#memOut').classList.toggle('hidden', !!h);
     if (h) $('#memInfo').textContent = `Membre du centre « ${h.name || '?'} » · droits : ${ROLE_TXT[h.role] || '?'} · synchro ${h.last ? fmtDate(h.last) : 'jamais'}`;
+    renderChips();
   }
   // Invitation (QR + lien, valable 24 h, une seule fois)
   function showInvite() {
@@ -2314,26 +2374,74 @@ function initViewer() {
 
   /* --- Accueil : mosaïque --- */
   const STATE_CLS = { live: 'live', wait: 'wait', err: 'err' };
+  let addTile = null;
   function renderHome() {
     const g = $('#hGrid');
     $('#hEmpty').classList.toggle('hidden', links.size > 0);
     $('#hEdit').classList.toggle('hidden', links.size === 0);
-    for (const l of links.values()) {
+    for (const c of Carnet.all()) { // dans l'ordre du carnet (réordonnable)
+      const l = links.get(c.id);
+      if (!l) continue;
       if (!l.tile) {
         const t = document.createElement('div');
         t.className = 'tile';
-        t.innerHTML = '<div class="tv"><video autoplay muted playsinline></video><span class="tst pill"></span><button class="tdel danger" title="Retirer cette caméra">✕</button></div><div class="tname"><span class="tn"></span><span class="tbat"></span></div>';
-        t.querySelector('.tv').addEventListener('click', e => { if (e.target.closest('.tdel')) return; openPlayer(l.cam.id); });
+        t.innerHTML = '<div class="tv"><video autoplay muted playsinline></video><span class="tst pill"></span><button class="tdel danger" title="Retirer cette caméra">✕</button>'
+          + '<span class="tmove"><button class="sec" data-d="-1" title="Avancer">◀</button><button class="sec" data-d="1" title="Reculer">▶</button></span></div>'
+          + '<div class="tname"><span class="tn"></span><span class="tbat"></span></div>';
+        t.querySelector('.tv').addEventListener('click', e => { if (e.target.closest('.tdel, .tmove')) return; if (!editMode) openPlayer(l.cam.id); });
         t.querySelector('.tdel').addEventListener('click', () => forgetCam(l));
+        t.querySelectorAll('.tmove button').forEach(b => b.addEventListener('click', () => { Carnet.move(l.cam.id, +b.dataset.d); renderHome(); }));
         l.tile = t;
         onLinkStream(l);
       }
-      if (l.tile.parentNode !== g) g.appendChild(l.tile);
+      g.appendChild(l.tile); // appendChild déplace : l'ordre du DOM suit le carnet
       onLinkChange(l);
     }
+    if (!addTile) {
+      addTile = document.createElement('div');
+      addTile.className = 'tile addtile';
+      addTile.innerHTML = svgIcon('plus') + '<span>Ajouter</span>';
+      addTile.addEventListener('click', () => openSheet('#sheetAdd'));
+    }
+    g.appendChild(addTile);
+  }
+  /* --- Tiroirs (Ajouter, Partager) --- */
+  function openSheet(id, open) {
+    document.querySelectorAll('.sheet').forEach(x => x.classList.add('hidden'));
+    $(id).classList.remove('hidden');
+    $(id).querySelector('.sheetbox').style.transform = '';
+    if (open) { const d = $(open); if (d) d.open = true; }
+  }
+  const closeSheet = sh => sh.classList.add('hidden');
+  document.querySelectorAll('.sheet').forEach(sh => {
+    sh.addEventListener('click', e => { if (e.target === sh) closeSheet(sh); }); // toucher en dehors
+    sh.querySelector('.sclose').addEventListener('click', () => closeSheet(sh));
+    const box = sh.querySelector('.sheetbox'), grab = sh.querySelector('.grab');
+    let y0 = null; // glisser vers le bas pour fermer
+    grab.addEventListener('pointerdown', e => { y0 = e.clientY; grab.setPointerCapture(e.pointerId); });
+    grab.addEventListener('pointermove', e => { if (y0 != null) box.style.transform = `translateY(${Math.max(0, e.clientY - y0)}px)`; });
+    grab.addEventListener('pointerup', e => { if (y0 != null && e.clientY - y0 > 80) closeSheet(sh); box.style.transform = ''; y0 = null; });
+  });
+  $('#hAddBtn').addEventListener('click', () => openSheet('#sheetAdd'));
+  $('#hShareBtn').addEventListener('click', () => openSheet('#sheetShare'));
+  document.querySelectorAll('#shRole button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#shRole button').forEach(x => x.classList.toggle('on', x === b));
+    $('#invRole').value = b.dataset.r;
+  }));
+  // Pastilles d'état sous le titre
+  function renderChips() {
+    const box = $('#hChips');
+    box.innerHTML = '';
+    const chip = (txt, fn, warn) => { const c = document.createElement('button'); c.className = 'chip' + (warn ? ' warn' : ''); c.textContent = txt; c.onclick = fn; box.appendChild(c); };
+    const n = members().length, h = jget('cv.hub', null);
+    if (n) chip(`👥 Centre · ${n} appareil${n > 1 ? 's' : ''}`, () => openSheet('#sheetShare'));
+    if (LS.get('cv.phraseOn') === '1') chip('🔑 Phrase active', () => openSheet('#sheetAdd', '#optPhrase'));
+    if (h) chip(`🔗 Membre de « ${h.name || '?'} »`, () => openSheet('#sheetAdd', '#optJoin'));
+    if (vpeer && vpeer.open && vpeer.id !== vid) chip('⚠ Centre indisponible (autre onglet ouvert)', () => openSheet('#sheetShare'), true);
   }
   let editMode = false;
   $('#hEdit').addEventListener('click', () => { editMode = !editMode; $('#hGrid').classList.toggle('edit', editMode); setLabel($('#hEdit'), editMode ? 'Terminer' : 'Gérer'); });
+  // (pendant « Gérer » : ✕ pour retirer, ◀ ▶ pour changer l'ordre)
   function forgetCam(l) {
     if (!confirm(`Retirer « ${l.name} » de cet appareil ? Il faudra la rajouter pour la revoir.`)) return false;
     Carnet.remove(l.cam.id);
@@ -2417,6 +2525,7 @@ function initViewer() {
   let rdvPeer = null, rdvTries = 0;
   const phStatus = t => { $('#phStatus').textContent = t; };
   function showPhrase() {
+    setTimeout(renderChips, 0);
     const on = LS.get('cv.phraseOn') === '1';
     $('#phOn').checked = on;
     $('#phBox').classList.toggle('hidden', !on);
