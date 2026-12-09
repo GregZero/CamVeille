@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>TeleCam 0.9.0</title>
+<title>TeleCam 0.9.1</title>
 <style>
 :root{color-scheme:dark;--bg:#111;--fg:#eee;--muted:#888;--card:#1c1c1f;--field:#2a2a2e;--line:#444;--acc:#2f6fed;--onacc:#fff;--sec:#33343a;--bar:#18181b;--btn:#2a2a2e;--rec:#e24b4a;--stage:#000}
 :root[data-theme=oled]{--bg:#000;--fg:#d6d6d6;--muted:#7a7a7a;--card:#0c0c0c;--field:#151515;--line:#2a2a2a;--acc:#2fbf71;--onacc:#000;--sec:#1a1a1a;--bar:#000;--btn:#111;--stage:#000}
@@ -196,6 +196,8 @@ body.st-lignes .hbar button,body.st-pastilles .hbar button,body.st-flottante .hb
 .seg{display:flex;background:var(--field);border-radius:10px;padding:3px;margin:12px 0 10px}
 .seg button{flex:1;background:transparent;color:var(--muted);padding:8px 4px;border-radius:8px}
 .seg button.on{background:var(--acc);color:var(--onacc)}
+[data-seg] button{font-size:.85rem;padding:8px 2px}
+.fld select:disabled,.fld input:disabled{opacity:.5}
 .hhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .hhead h1{flex:1;margin:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:12px}
@@ -248,7 +250,8 @@ body.st-lignes .hbar button,body.st-pastilles .hbar button,body.st-flottante .hb
   <div id="cRunning" class="hidden">
     <video id="cPreview" autoplay muted playsinline></video>
     <div id="cStatus">—</div>
-    <div class="small" id="cWatch" style="margin-bottom:8px"></div>
+    <div class="small" id="cWatch"></div>
+    <div class="small" id="cWhy" style="margin-bottom:8px"></div>
     <button id="cStealthBtn" class="big" data-ic="spy">Mode discret (écran noir)</button>
     <div id="cInstallBox" class="card hidden" style="margin-top:12px">
       <div>Pour un écran noir <b>sans la barre du navigateur</b>, même activé à distance : installez TeleCam comme une application, puis lancez-la depuis son icône.</div>
@@ -504,6 +507,8 @@ body.st-lignes .hbar button,body.st-pastilles .hbar button,body.st-flottante .hb
   <div class="card">
     <h3>🔋 Énergie</h3>
     <div class="small" data-bat></div>
+    <div class="seg" data-seg="eco.mode"><button data-v="normal">Normal</button><button data-v="eco">Économie</button><button data-v="max">Qualité max</button><button data-v="custom">Personnalisé</button></div>
+    <div class="small" data-ecohint style="margin-bottom:6px"></div>
     <div class="fld"><label>Qualité</label><select style="width:auto" data-k="eco.res"><option value="480">480p (économe)</option><option value="720">720p</option><option value="1080">1080p</option></select></div>
     <div class="fld"><label>Images par seconde</label><select style="width:auto" data-k="eco.fps"><option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="25">25</option></select></div>
     <div class="fld"><label>Débit maximal du direct</label><select style="width:auto" data-k="eco.kbps"><option value="0">Automatique</option><option value="300">300 kb/s</option><option value="600">600 kb/s</option><option value="1000">1 Mb/s</option><option value="2000">2 Mb/s</option></select></div>
@@ -513,7 +518,6 @@ body.st-lignes .hbar button,body.st-pastilles .hbar button,body.st-flottante .hb
     <div class="fld"><label>Couper la caméra quand elle ne sert à rien</label><input type="checkbox" data-k="eco.idleOff"></div>
     <div class="small">Écran noir ou assombri, sans personne qui regarde et sans détection ni programmation active : la caméra s'éteint, et se rallume en 1 à 2 s dès qu'un appareil la regarde.</div>
     <div class="fld"><label>Alerte batterie faible sous (%, 0 = jamais)</label><input type="number" min="0" max="90" data-k="eco.batLow"></div>
-    <div class="row"><button class="sec" data-act="eco">Mode économie</button><button class="sec" data-act="perf">Qualité maximale</button></div>
   </div>
   <div class="card">
     <h3>💾 Stockage sur la caméra</h3>
@@ -587,7 +591,7 @@ body.st-lignes .hbar button,body.st-pastilles .hbar button,body.st-flottante .hb
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION = '0.9.0';
+const VERSION = '0.9.1';
 const $ = s => document.querySelector(s);
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -781,8 +785,8 @@ const ICON = {
   stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor" stroke="none"/>',
   photo: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   flip: '<rect x="2.5" y="4" width="8" height="15" rx="1.8"/><circle cx="6.5" cy="7" r="1" fill="currentColor" stroke="none"/><rect x="13.5" y="4" width="8" height="15" rx="1.8"/><circle cx="17.5" cy="9" r="2"/><path d="M9 21.5h6M13.5 20l1.5 1.5-1.5 1.5"/>',
-  recHere: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/>',
-  snapHere: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M8.8 10.2h1.6l1-1.4h1.2l1 1.4h1.6v4.6H8.8z"/>',
+  recHere: '<circle cx="10" cy="10" r="5.5" fill="currentColor" stroke="none"/><path d="M18 13v7M15 17.5l3 3 3-3"/>',
+  snapHere: '<path d="M2.5 7h3l1.8-2.5h5.4L14.5 7h3v8.5h-15z"/><circle cx="10" cy="11" r="2.8"/><path d="M19.5 14v7M16.5 18.5l3 3 3-3"/>',
   reload: '<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/>',
   torch: '<path d="M7 3h10v4l-3 4v10h-4V11L7 7z"/><path d="M7 7h10M12 14v2"/>',
   vol: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/>',
@@ -885,6 +889,13 @@ function showBigQr(src, text) {
   document.body.appendChild(d);
 }
 
+/* ---------- Profils d'énergie de la caméra ---------- */
+const ECO_PROFILES = {
+  normal: { res: '720', fps: 20, kbps: 0, motionMs: 500, idleOff: false, dimSec: 0 },
+  eco: { res: '480', fps: 10, kbps: 600, motionMs: 1000, idleOff: true, dimSec: 60 },
+  max: { res: '1080', fps: 25, kbps: 0, motionMs: 500, idleOff: false, dimSec: 0 }
+};
+
 /* ---------- Panneaux partagés ----------
    « backend » est fourni par le mode actif : accès local (caméra) ou à distance (visionnage). */
 let backend = null;
@@ -910,9 +921,22 @@ async function openSettings(snapFn, rot = 0) {
   box.querySelector('[data-usage]').textContent = usageText(res.usage);
   box.querySelector('[data-bat]').textContent = res.bat ? 'Batterie : ' + res.bat.level + ' %' + (res.bat.charging ? ' · en charge' : ' · sur batterie')
     : (res.batApi === false ? 'Batterie : non disponible avec ce navigateur (Chrome ou Edge nécessaire sur la caméra).' : '');
-  const preset = v => Object.entries(v).forEach(([k, val]) => { const el = box.querySelector(`[data-k="eco.${k}"]`); if (el.type === 'checkbox') el.checked = val; else el.value = String(val); });
-  box.querySelector('[data-act=eco]').onclick = () => preset({ res: '480', fps: 10, kbps: 600, motionMs: 1000, idleOff: true, dimSec: 60 });
-  box.querySelector('[data-act=perf]').onclick = () => preset({ res: '1080', fps: 25, kbps: 0, motionMs: 500, idleOff: false, dimSec: 0 });
+  // Profil d'énergie : un toucher l'applique et l'enregistre aussitôt ; « Personnalisé » libère les réglages détaillés
+  const ECO_HINT = { normal: 'Réglages standard.', eco: 'Économie active : 480p, 10 images/s, écran assombri après 1 min, caméra coupée quand elle ne sert à rien.', max: 'Meilleure image : 1080p, 25 images/s, plus de batterie et de réseau.', custom: 'Réglez chaque option ci-dessous, puis « Enregistrer les réglages ».' };
+  const ecoFields = ['res', 'fps', 'kbps', 'motionMs', 'idleOff', 'dimSec'].map(k => box.querySelector(`[data-k="eco.${k}"]`));
+  function showEco(mode) {
+    box.querySelectorAll('[data-seg="eco.mode"] button').forEach(b => b.classList.toggle('on', b.dataset.v === mode));
+    box.querySelector('[data-ecohint]').textContent = ECO_HINT[mode] || '';
+    const p = ECO_PROFILES[mode];
+    if (p) ecoFields.forEach(el => { const k = el.dataset.k.slice(4); if (el.type === 'checkbox') el.checked = p[k]; else el.value = String(p[k]); });
+    ecoFields.forEach(el => { el.disabled = mode !== 'custom'; });
+  }
+  showEco(cfg.eco.mode || 'custom');
+  box.querySelectorAll('[data-seg="eco.mode"] button').forEach(b => b.onclick = async () => {
+    cfg.eco.mode = b.dataset.v;
+    showEco(b.dataset.v);
+    if (b.dataset.v !== 'custom') await saveCfg(box.querySelector('[data-act=save]'));
+  });
 
   // Éditeur de zone (affichée dans le sens de l'image, stockée dans le sens de la caméra)
   const zone = box.querySelector('.zone'), img = zone.querySelector('img'), rect = zone.querySelector('.rect');
@@ -942,12 +966,11 @@ async function openSettings(snapFn, rot = 0) {
   box.querySelector('[data-act=zoneAll]').onclick = () => { dz = { x: 0, y: 0, w: 1, h: 1 }; commit(); };
   box.querySelector('[data-act=zoneSnap]').onclick = loadSnap;
 
-  box.querySelector('[data-act=save]').onclick = async ev => {
+  async function saveCfg(b) {
     box.querySelectorAll('[data-k]').forEach(el => {
       const v = el.type === 'checkbox' ? el.checked : (el.type === 'number' || el.type === 'range' || (el.tagName === 'SELECT' && /^\d+$/.test(el.value) && el.dataset.k !== 'eco.res')) ? (Number(el.value) || 0) : el.value;
       setPath(cfg, el.dataset.k, v);
     });
-    const b = ev.target;
     b.disabled = true;
     try {
       const r = await backend.setCfg(cfg);
@@ -956,7 +979,8 @@ async function openSettings(snapFn, rot = 0) {
       setTimeout(() => { b.textContent = 'Enregistrer les réglages'; }, 2000);
     } catch (e) { alert('Échec : ' + e.message); }
     b.disabled = false;
-  };
+  }
+  box.querySelector('[data-act=save]').onclick = ev => saveCfg(ev.target);
 }
 
 /* --- Galerie (avec filtre et sélection multiple) --- */
@@ -1212,6 +1236,8 @@ function initCamera() {
     c.eco.idleOff = !!c.eco.idleOff;
     c.eco.batLow = clamp(c.eco.batLow, 0, 90, 20);
     c.eco.dimSec = clamp(c.eco.dimSec, 0, 3600, 0);
+    if (!['normal', 'eco', 'max', 'custom'].includes(c.eco.mode)) c.eco.mode = 'custom';
+    if (ECO_PROFILES[c.eco.mode]) Object.assign(c.eco, ECO_PROFILES[c.eco.mode]); // profil choisi : il fait foi
     c.name = String((src && src.name) || '').replace(/\s+/g, ' ').trim().slice(0, 30);
     return c;
   }
@@ -1420,7 +1446,12 @@ function initCamera() {
   ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { lastTouch = Date.now(); if (dimmed) setDim(false); }, true));
   setInterval(() => {
     const d = cfg.eco.dimSec;
-    if (!started || stealth || !d || watchedRemotely()) { if (dimmed) setDim(false); return; }
+    let n = 0; for (const v of viewers.values()) if (v.call) n++;
+    const why = !started || stealth ? '' : dimmed ? '' : n ? `☀ Écran actif : ${n} appareil${n > 1 ? 's' : ''} regarde${n > 1 ? 'nt' : ''} en direct`
+      : !d ? '☀ Écran actif : assombrissement désactivé (⚙ Surveillance → Énergie)'
+      : `☀ Écran actif : assombrissement dans ${Math.max(0, Math.ceil((d * 1000 - (Date.now() - lastTouch)) / 1000))} s`;
+    if ($('#cWhy').textContent !== why) $('#cWhy').textContent = why;
+    if (!started || stealth || !d || n) { if (dimmed) setDim(false); return; }
     if (!dimmed && Date.now() - lastTouch > d * 1000) setDim(true);
   }, 1000);
   function cameraNeeded() {
@@ -1721,6 +1752,8 @@ function initCamera() {
     const timer = setTimeout(() => { if (!authed) conn.close(); }, 15000);
     conn.on('data', msg => {
       if (!msg || typeof msg !== 'object') return;
+      conn.__seen = Date.now();
+      if (msg.type === 'ping') { conn.__pings = true; return; }
       if (!authed) {
         const role = msg.type === 'auth' ? roleOf(msg.k) : null;
         if (role) {
@@ -1757,6 +1790,10 @@ function initCamera() {
     [1500, 5000].forEach(t => setTimeout(() => applyBitrate(call), t)); // après négociation
     status('En ligne');
   }
+  setInterval(() => { // visionneurs disparus sans prévenir (application fermée, réseau coupé)
+    const now = Date.now();
+    for (const [id, v] of viewers) if (v.conn.__pings && now - (v.conn.__seen || 0) > 35000) { dropViewer(id, v.conn); try { v.conn.close(); } catch (e) {} }
+  }, 10000);
   function dropViewer(id, conn) {
     const v = viewers.get(id);
     if (!v || (conn && v.conn !== conn)) return;
@@ -2500,7 +2537,7 @@ function initViewer() {
     cur = l;
     LS.set('cv.cur', id);
     backend = l.backend;
-    for (const x of links.values()) x.setMedia(x === l); // vidéo seulement pour la caméra affichée
+    mediaPolicy(); // vidéo seulement pour la caméra affichée
     if (l.state === 'err' && !l.denied) l.connect();
     show('#vApp');
     rot = getRot(id);
@@ -2515,8 +2552,8 @@ function initViewer() {
     LS.del('cv.cur');
     backend = null;
     video.srcObject = null;
-    for (const l of links.values()) l.setMedia(true);
     show('#vHome');
+    mediaPolicy();
     renderHome();
   }
   $('#bHome').addEventListener('click', openHome);
@@ -2741,7 +2778,18 @@ function initViewer() {
     if (recorder) stopRec();
     setMode(null);
   });
+  // Qui reçoit la vidéo : rien quand TeleCam est en arrière-plan (sauf enregistrement ici en cours),
+  // la caméra affichée dans le lecteur, toutes les caméras sur l'accueil.
+  function mediaPolicy() {
+    const hidden = document.visibilityState === 'hidden';
+    for (const l of links.values()) {
+      if (hidden) l.setMedia(!!(recorder && l === cur));
+      else l.setMedia(cur ? l === cur : true);
+    }
+  }
+  setInterval(() => { for (const l of links.values()) l.send({ type: 'ping' }); }, 10000); // signal de présence
   document.addEventListener('visibilitychange', () => {
+    mediaPolicy();
     if (document.visibilityState !== 'visible') return;
     if (!vpeer || vpeer.destroyed) startPeer(true);
     else if (vpeer.disconnected) vpeer.reconnect();

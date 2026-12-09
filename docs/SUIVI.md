@@ -1,6 +1,6 @@
 # Suivi du développement — TeleCam (ex-CamVeille)
 
-*Mis à jour le 9 décembre 2026 — version 0.9.0*
+*Mis à jour le 9 décembre 2026 — version 0.9.1*
 
 ## Historique des étapes
 
@@ -53,6 +53,8 @@ Tests réels (Greg) :
 | 0.6.1 | QR code plus difficile à lire | Nom de la caméra ajouté au lien (grille 41 × 41 ou plus) | Lien raccourci, correction basse, affichage agrandi (0.7.0) |
 | 0.7.0 | Photo demandée pendant la veille de la caméra refusée | Image pas encore prête au réveil | Attente de l'image (avant publication) |
 | 0.7.0 | Durée d'un « clip » lancé à distance inconnue | Durée de la programmation utilisée en silence | Choix explicite de la durée ou arrêt manuel (0.8.0) |
+| 0.9.0 | Écran de la caméra jamais assombri malgré le mode économie | Visionneur resté connecté en arrière-plan ou fermé sans prévenir (« fantôme ») | Vidéo coupée en arrière-plan, signal de présence, raison affichée sur la caméra (0.9.1) |
+| 0.9.0 | Icônes « ici » évoquant le téléphone distant | Contour de téléphone | Point rouge / appareil photo + flèche « vers moi » (0.9.1) |
 | 0.7.0 | Titre, version et bouton ← cachés par l'objectif (Samsung, Oppo ; Chrome et Firefox ; icône installée) | Application installée en plein écran total | Plein écran limité au mode discret, marges automatiques, réglage manuel (0.8.1) |
 | 0.6.x | Webcam coupée pendant le verrouillage de session (PC) | Comportement de Windows | Signalé, reprise automatique ; documentation : écran éteint sans verrouillage |
 

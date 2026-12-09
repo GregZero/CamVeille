@@ -2,6 +2,12 @@
 
 Toutes les versions sont publiées sur https://gregzero.github.io/CamVeille/ (branche `main`).
 
+## 0.9.1 — 2026-12-09
+- **Écran de la caméra qui ne s'assombrissait pas** : quand TeleCam passait en arrière-plan ou était fermé sur l'appareil qui regarde, la caméra se croyait encore regardée. Désormais, la vidéo est coupée dès que TeleCam passe en arrière-plan (sauf enregistrement « ici » en cours), et un **signal de présence** (toutes les 10 s) permet à la caméra d'oublier en 35 s un appareil disparu.
+- **Profil d'énergie** en un toucher, appliqué et enregistré aussitôt : **Normal / Économie / Qualité max / Personnalisé** (les réglages détaillés ne sont modifiables qu'en « Personnalisé »).
+- La caméra affiche **pourquoi son écran reste allumé** : « 1 appareil regarde en direct », « assombrissement désactivé », « assombrissement dans 42 s ».
+- Icônes « Enreg. ici » et « Photo ici » : point rouge et appareil photo avec une flèche « vers cet appareil ».
+
 ## 0.9.0 — 2026-12-09
 - **Accueil repensé** : les caméras toujours en haut (mosaïque + case « Ajouter »), **barre d'actions fixe** en bas (Ajouter, Partager, Réglages) et **tiroirs** qui montent par-dessus la mosaïque (fermeture d'un glissement vers le bas ou en touchant à côté).
 - Tiroir **Ajouter** : scanner un QR code, phrase secrète, coller un lien, rejoindre un centre — chacun avec une ligne d'explication.
