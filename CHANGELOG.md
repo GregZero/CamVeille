@@ -2,6 +2,16 @@
 
 Toutes les versions sont publiées sur https://gregzero.github.io/CamVeille/ (branche `main`).
 
+## 0.5.0 — 2026-12-09
+- **Plusieurs caméras** : chaque appareil qui regarde garde un **carnet de caméras** (les appairages existants sont repris automatiquement).
+- **Accueil en mosaïque** : toutes les caméras en direct avec leur nom et leur état ; un toucher ouvre le lecteur, bouton « Caméras » pour revenir.
+- **Vidéo à la demande** : dans le lecteur, seule la caméra affichée envoie sa vidéo (les autres restent connectées pour les alertes).
+- Alertes de mouvement de **toutes** les caméras, avec leur nom ; la vignette concernée s'encadre en rouge.
+- Ajouter une caméra (QR ou lien) sans perdre les autres ; « Gérer » pour retirer une caméra.
+- Nom de l'appareil qui regarde (préparation du centre).
+- Fichiers téléchargés nommés d'après la caméra : `telecam_Salon_2026-12-09_13-25-02.jpg`.
+- Correctif : un lien d'appairage ouvert alors que TeleCam est déjà affiché est bien pris en compte.
+
 ## 0.4.0 — 2026-12-09
 - L'application s'appelle désormais **TeleCam** (titre, application installée, fichiers téléchargés `telecam_…`).
 - **Nom unique pour chaque caméra** : saisi sur la caméra (suggestions Salon, Entrée…), modifiable à distance dans ⚙, nom par défaut unique (« Caméra 4F2A »), intégré au QR code et affiché côté visionnage.

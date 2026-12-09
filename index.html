@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>TeleCam 0.4.0</title>
+<title>TeleCam 0.5.0</title>
 <style>
 :root{color-scheme:dark;--bg:#111;--fg:#eee;--muted:#888;--card:#1c1c1f;--field:#2a2a2e;--line:#444;--acc:#2f6fed;--onacc:#fff;--sec:#33343a;--bar:#18181b;--btn:#2a2a2e;--rec:#e24b4a;--stage:#000}
 :root[data-theme=oled]{--bg:#000;--fg:#d6d6d6;--muted:#7a7a7a;--card:#0c0c0c;--field:#151515;--line:#2a2a2a;--acc:#2fbf71;--onacc:#000;--sec:#1a1a1a;--bar:#000;--btn:#111;--stage:#000}
@@ -140,6 +140,22 @@ button:disabled{opacity:.4}
 #vwContent img,#vwContent video{max-width:100%;max-height:100%}
 .prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;width:240px;margin:10px auto 0}
 .prog div{height:100%;background:var(--acc);width:0}
+.hhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.hhead h1{flex:1;margin:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--card);border-radius:12px;overflow:hidden;transition:box-shadow .2s}
+.tile.alert{box-shadow:0 0 0 3px var(--rec)}
+.tile .tv{position:relative;aspect-ratio:4/3;background:var(--stage);cursor:pointer}
+.tile video{width:100%;height:100%;object-fit:cover;display:block}
+.tile .tst{top:6px;left:6px;font-size:.72rem;padding:3px 8px}
+.tile .tst::before{content:'●';margin-right:5px;color:#999}
+.tile .tst.live::before{color:#3c3}.tile .tst.wait::before{color:#fc3}.tile .tst.err::before{color:#f44}
+.tile .tdel{display:none;position:absolute;right:6px;top:6px;padding:4px 10px}
+.tiles.edit .tdel{display:block}
+.tile .tname{padding:8px 10px;font-size:.9rem}
+#hToast{border:1px solid var(--rec)}
+#devCamOnly{display:contents}
+#devCamOnly.hidden{display:none!important}
 #cProc{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
 #toast{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;z-index:3;padding:8px 14px;border-radius:10px;font-size:.9rem;display:none;max-width:90%;text-align:center}
 </style>
@@ -210,18 +226,26 @@ button:disabled{opacity:.4}
   </div>
 </div>
 
-<!-- ===== Mode visionnage : appairage ===== -->
-<div id="vSetup" class="page hidden">
-  <h1>TeleCam · Visionnage <small id="ver3"></small></h1>
-  <div class="card">
-    <p>Aucune caméra enregistrée sur cet appareil.</p>
-    <p>La caméra doit être démarrée et afficher son QR code. Il suffit de faire l'appairage <b>une seule fois</b>.</p>
-    <button id="vScanBtn" class="big" data-ic="scan">Scanner le QR code</button>
-    <p class="small" style="margin-top:14px">Sans caméra : envoyez-vous le lien (bouton « Partager » sur la caméra) et collez-le ici.</p>
-    <input id="vLinkInput" placeholder="https://…#id=…&k=…">
-    <div class="row"><button id="vLinkBtn">Enregistrer la caméra</button></div>
+<!-- ===== Mode visionnage : accueil (mosaïque des caméras) ===== -->
+<div id="vHome" class="page hidden">
+  <div class="hhead">
+    <h1>TeleCam <small id="ver3"></small></h1>
+    <button class="sec hidden" id="hEdit" data-ic="edit">Gérer</button>
+    <button class="sec" id="hCfg" data-ic="cfg">Réglages</button>
   </div>
-  <div class="row"><button class="sec" id="vSetupSwitch" data-ic="swap">Changer de mode</button></div>
+  <div id="hToast" class="card hidden"></div>
+  <div id="hGrid" class="tiles"></div>
+  <div id="hEmpty" class="card hidden">
+    <p>Aucune caméra sur cet appareil pour l'instant.</p>
+    <p class="small">Démarrez TeleCam en mode caméra sur un téléphone ou un PC : il affiche un QR code.</p>
+  </div>
+  <div class="card">
+    <h3>Ajouter une caméra</h3>
+    <button id="vScanBtn" class="big" data-ic="scan">Scanner le QR code</button>
+    <p class="small" style="margin-top:14px">Sans appareil photo : envoyez-vous le lien (bouton « Partager » sur la caméra) et collez-le ici.</p>
+    <input id="vLinkInput" placeholder="https://…#id=…&k=…">
+    <div class="row"><button class="sec" id="vLinkBtn">Ajouter avec ce lien</button></div>
+  </div>
 </div>
 
 <!-- ===== Mode visionnage : lecteur ===== -->
@@ -233,6 +257,7 @@ button:disabled{opacity:.4}
     <div id="toast"></div>
   </div>
   <div id="bar">
+    <button id="bHome" title="Toutes les caméras" data-ic="grid" data-lb="Caméras"></button>
     <button id="bRec" title="Enregistrer" data-ic="rec" data-lb="Enreg."></button>
     <button id="bSnap" title="Photo" data-ic="photo" data-lb="Photo"></button>
     <button id="bSwitch" title="Changer de caméra" data-ic="switch" data-lb="Caméra"></button>
@@ -271,10 +296,12 @@ button:disabled{opacity:.4}
     <div id="devSection" class="card hidden">
       <h3>Cet appareil</h3>
       <div class="small" id="vVersions"></div>
+      <label for="devName">Nom de cet appareil</label>
+      <input id="devName" maxlength="30" autocomplete="off">
       <div class="row">
         <button class="sec" id="bReco" data-ic="plug">Reconnecter</button>
-        <button class="sec" id="bPair" data-ic="scan">Scanner une autre caméra</button>
-        <button class="danger" id="bForget" data-ic="x">Oublier la caméra</button>
+        <button class="sec" id="bPair" data-ic="scan">Ajouter une caméra</button>
+        <span id="devCamOnly"><button class="danger" id="bForget" data-ic="x">Retirer cette caméra</button></span>
         <button class="sec" id="bMode" data-ic="swap">Changer de mode</button>
       </div>
     </div>
@@ -376,7 +403,7 @@ button:disabled{opacity:.4}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const $ = s => document.querySelector(s);
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -459,12 +486,36 @@ async function scanQR() {
   });
 }
 /* Scanne, enregistre la caméra et recharge en mode visionnage. */
+/* ---------- Carnet des caméras (côté visionnage) ---------- */
+const Carnet = {
+  all() { try { const l = JSON.parse(LS.get('cv.cams') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } },
+  save(l) { LS.set('cv.cams', JSON.stringify(l)); },
+  add(c, src = 'local') {
+    const l = this.all(), i = l.findIndex(x => x.id === c.id);
+    const e = { id: c.id, k: c.k, name: c.name || '', role: c.role || 'full', src };
+    if (i >= 0) l[i] = Object.assign(l[i], e); else l.push(Object.assign(e, { added: Date.now() }));
+    this.save(l);
+    return e;
+  },
+  remove(id) { this.save(this.all().filter(x => x.id !== id)); LS.del('cv.rot.' + id); },
+  update(id, patch) { const l = this.all(), x = l.find(c => c.id === id); if (x) { Object.assign(x, patch); this.save(l); } }
+};
+(function migrate() { // 0.4 et avant : une seule caméra dans « cv.cam »
+  const old = LS.get('cv.cam');
+  if (!old) return;
+  try { const c = JSON.parse(old); if (c && c.id && c.k) { Carnet.add(c); if (!LS.get('cv.cur')) LS.set('cv.cur', c.id); } } catch (e) {}
+  LS.del('cv.cam');
+})();
+const safeName = n => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'camera';
+
 async function scanAndPair() {
   let txt;
   try { txt = await scanQR(); }
   catch (e) { alert('Impossible de lancer le scan : ' + e.message + '\nUtilisez le lien à coller à la place.'); return false; }
   if (!txt) return false;
-  LS.set('cv.cam', JSON.stringify(parseCreds(txt)));
+  const c = parseCreds(txt);
+  Carnet.add(c);
+  LS.set('cv.cur', c.id);
   LS.set('cv.mode', 'view');
   location.reload();
   return true;
@@ -520,6 +571,8 @@ const ICON = {
   rotate: '<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/>',
   spy: '<path d="M2.5 10.5h19"/><path d="M6 10.5V6a2 2 0 0 1 2-2h1.5l2.5 1.5L14.5 4H16a2 2 0 0 1 2 2v4.5"/><path d="M6 8.5h12"/><circle cx="7.5" cy="16.5" r="3"/><circle cx="16.5" cy="16.5" r="3"/><path d="M10.5 16.5h3"/>',
   media: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-9 8"/>',
+  grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   play: '<path d="M7 4.5v15l12.5-7.5z"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   share: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9l7.6-3.8M8.2 13.1l7.6 3.8"/>',
@@ -830,7 +883,7 @@ $('#mClip').addEventListener('click', async () => {
   try { await backend.capture('clip'); alert('Clip lancé sur la caméra. Il apparaîtra dans la liste une fois terminé.'); } catch (e) { alert('Échec : ' + e.message); }
 });
 
-function show(id) { ['#choose', '#cam', '#vSetup', '#vApp'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+function show(id) { ['#choose', '#cam', '#vHome', '#vApp'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
 function setMode(m) { if (m) LS.set('cv.mode', m); else LS.del('cv.mode'); location.reload(); }
 
 /* =====================================================================
@@ -1240,7 +1293,8 @@ function initCamera() {
           authed = true; clearTimeout(timer);
           if (msg.v && cmpVer(msg.v, VERSION) > 0) camUpdate(msg.v); // le visionneur est plus récent
           conn.send({ type: 'ok', v: VERSION, name: camName(), facing: settings.facing, audio: settings.audio, stealth, suspended: camSuspended });
-          callViewer(conn);
+          if (msg.media === false) viewers.set(conn.peer, { conn, call: null }); // visionneur qui n'affiche pas cette caméra
+          else callViewer(conn);
         } else {
           conn.send({ type: 'denied' });
           setTimeout(() => conn.close(), 500);
@@ -1280,6 +1334,9 @@ function initCamera() {
         conn.send({ type: 'info', torch: torchOn, torchOk: ok });
       } else if (msg.type === 'recall') {
         callViewer(conn);
+      } else if (msg.type === 'media') { // le visionneur affiche / masque cette caméra
+        if (msg.on) callViewer(conn);
+        else { const v = viewers.get(conn.peer); if (v && v.call) { v.call.close(); v.call = null; } }
       } else if (msg.type === 'stealth') {
         if (msg.on) await enterStealth(); else exitStealth();
       } else if (msg.type === 'req') {
@@ -1428,165 +1485,298 @@ function initCamera() {
 }
 
 /* =====================================================================
-   MODE VISIONNAGE
+   MODE VISIONNAGE — plusieurs caméras
+   Un seul « Peer » pour l'appareil ; une liaison (Link) par caméra du carnet.
    ===================================================================== */
-function initViewer(cam) {
-  $('#vSetupSwitch').addEventListener('click', () => setMode(null));
+function initViewer() {
+  const video = $('#video');
+  let toastT;
+  function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => el.style.display = 'none', 3500); }
+  function htoast(t) { const el = $('#hToast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 3500); }
+  const anyToast = t => ($('#vApp').classList.contains('hidden') ? htoast : toast)(t);
+
+  /* --- Identité de cet appareil --- */
+  let vid = LS.get('cv.vid'); if (!vid) { vid = 'tv-' + hex(10); LS.set('cv.vid', vid); }
+  const devName = () => LS.get('cv.devname') || 'Appareil ' + vid.slice(-4).toUpperCase();
+
+  /* --- Liaison avec une caméra --- */
+  const links = new Map();
+  let vpeer = null, cur = null, idTries = 0;
+  const toBuf = d => d instanceof ArrayBuffer ? d : (d && d.buffer instanceof ArrayBuffer ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d);
+  class Link {
+    constructor(cam) {
+      this.cam = cam; this.conn = null; this.call = null; this.stream = null;
+      this.state = 'wait'; this.text = 'Connexion…'; this.pending = new Map(); this.rid = 0;
+      this.retryT = null; this.streamT = null; this.denied = false; this.ver = null;
+      this.susp = false; this.stealth = false; this.torch = false; this.wantMedia = true; this.closed = false;
+      const rpc = (op, args, onChunk) => this.rpc(op, args, onChunk);
+      this.backend = {
+        getCfg: () => rpc('cfg_get'),
+        setCfg: c => rpc('cfg_set', { cfg: c }),
+        list: () => rpc('list'),
+        thumb: async n => { const r = await rpc('thumb', { name: n }); return r ? new Blob([toBuf(r.buf)], { type: r.mime }) : null; },
+        get: (n, onP) => rpc('get', { name: n }, onP),
+        del: names => rpc('del', { names }),
+        capture: w => rpc('capture', { what: w })
+      };
+    }
+    get name() { return this.cam.name || 'Caméra ' + this.cam.id.slice(-4).toUpperCase(); }
+    setState(state, text) { this.state = state; this.text = text; onLinkChange(this); }
+    connect() {
+      clearTimeout(this.retryT);
+      if (this.denied || this.closed) return;
+      if (!vpeer || !vpeer.open) { this.setState('wait', 'Connexion…'); return; } // relancé à l'ouverture du Peer
+      if (this.conn) { const o = this.conn; this.conn = null; this.failPending('connexion renouvelée'); try { o.close(); } catch (e) {} }
+      this.setState('wait', 'Connexion…');
+      const c = vpeer.connect(this.cam.id, { reliable: true });
+      this.conn = c;
+      c.on('open', () => c.send({ type: 'auth', k: this.cam.k, v: VERSION, media: this.wantMedia, dev: devName() }));
+      c.on('data', m => this.onData(m));
+      c.on('close', () => {
+        if (this.conn !== c) return;
+        this.conn = null; this.failPending('connexion perdue'); this.dropStream();
+        this.setState('err', 'Déconnectée'); this.retry();
+      });
+      c.on('error', () => { if (this.conn === c) this.retry(); });
+    }
+    retry(d = 5000) { if (this.denied || this.closed) return; clearTimeout(this.retryT); this.retryT = setTimeout(() => this.connect(), d); }
+    onUnavailable() { this.setState('err', 'Hors ligne'); this.retry(8000); }
+    close() {
+      this.closed = true; clearTimeout(this.retryT); clearTimeout(this.streamT);
+      this.failPending('caméra retirée');
+      try { if (this.call) this.call.close(); } catch (e) {}
+      try { if (this.conn) this.conn.close(); } catch (e) {}
+      this.conn = this.call = this.stream = null;
+    }
+    send(m) { if (this.conn && this.conn.open) { this.conn.send(m); return true; } return false; }
+    setMedia(on) {
+      if (this.wantMedia === on) return;
+      this.wantMedia = on;
+      this.send({ type: 'media', on });
+      if (!on) this.dropStream();
+    }
+    dropStream() {
+      const c = this.call; this.call = null; this.stream = null;
+      try { if (c) c.close(); } catch (e) {}
+      onLinkStream(this);
+    }
+    onCall(c) {
+      if (this.call && this.call !== c) { const o = this.call; this.call = null; try { o.close(); } catch (e) {} }
+      this.call = c;
+      c.answer();
+      c.on('stream', s => { clearTimeout(this.streamT); this.stream = s; this.liveState(); onLinkStream(this); });
+      c.on('close', () => {
+        if (this.call !== c) return;
+        this.call = null; this.stream = null; onLinkStream(this);
+        if (this.wantMedia && this.conn && this.conn.open) { this.setState('wait', 'Flux interrompu'); this.send({ type: 'recall' }); }
+      });
+    }
+    liveState() {
+      if (!this.stream) return;
+      this.setState(this.susp ? 'wait' : 'live', this.susp ? 'Caméra suspendue (verrouillage ou veille)' : 'En direct');
+    }
+    rpc(op, args, onChunk) {
+      return new Promise((res, rej) => {
+        if (!this.conn || !this.conn.open) return rej(new Error('caméra « ' + this.name + ' » non connectée'));
+        const p = { id: ++this.rid, op, res, rej, onChunk, chunks: [], got: 0, t: null };
+        this.pending.set(p.id, p);
+        this.arm(p);
+        this.conn.send({ type: 'req', rid: p.id, op, args: args || {} });
+      });
+    }
+    arm(p) { clearTimeout(p.t); p.t = setTimeout(() => { this.pending.delete(p.id); p.rej(new Error('pas de réponse de la caméra')); }, 30000); }
+    failPending(reason) { for (const p of this.pending.values()) { clearTimeout(p.t); p.rej(new Error(reason)); } this.pending.clear(); }
+    onRpc(msg) {
+      const p = this.pending.get(msg.rid);
+      if (!p) return;
+      if (msg.type === 'chunk') {
+        const b = toBuf(msg.data);
+        p.chunks.push(b); p.got += b.byteLength; this.arm(p);
+        if (p.onChunk) p.onChunk(p.got);
+        return;
+      }
+      clearTimeout(p.t); this.pending.delete(p.id);
+      if (!msg.ok) p.rej(new Error(msg.data || 'erreur'));
+      else if (p.op === 'get') p.res(new Blob(p.chunks, { type: msg.data.mime }));
+      else p.res(msg.data);
+    }
+    onData(msg) {
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'res' || msg.type === 'chunk') { this.onRpc(msg); return; }
+      if (msg.type === 'event') { onLinkEvent(this, msg); return; }
+      if ('stealth' in msg) this.stealth = !!msg.stealth;
+      if ('torch' in msg) this.torch = !!msg.torch;
+      if (msg.name && msg.name !== this.cam.name) { this.cam.name = msg.name; Carnet.update(this.cam.id, { name: msg.name }); }
+      if ('suspended' in msg) { this.susp = !!msg.suspended; this.liveState(); }
+      if (msg.type === 'updating') { this.setState('wait', 'Mise à jour de la caméra…'); return; }
+      if (msg.type === 'ok') {
+        this.ver = msg.v;
+        if (msg.role) this.cam.role = msg.role;
+        if (msg.v && cmpVer(msg.v, VERSION) > 0 && selfUpdate(msg.v, () => anyToast('Mise à jour de cette page…'))) return;
+        if (!msg.v || cmpVer(msg.v, VERSION) < 0) anyToast('« ' + this.name + ' » utilise une ancienne version : elle va se mettre à jour.');
+        this.setState('wait', this.wantMedia ? 'Connectée, attente vidéo…' : 'Connectée');
+        clearTimeout(this.streamT);
+        if (this.wantMedia) this.streamT = setTimeout(() => { if (!this.stream && this.wantMedia) this.send({ type: 'recall' }); }, 8000);
+        else this.send({ type: 'media', on: false }); // caméra ancienne : coupe le flux inutile
+      } else if (msg.type === 'denied') {
+        this.denied = true;
+        this.setState('err', 'Clé refusée : rescannez le QR code');
+      } else if (msg.type === 'info') {
+        if (msg.torchOk === false && this === cur) toast('Lampe non disponible sur cette caméra');
+      } else if (msg.type === 'err') anyToast(this.name + ' : ' + msg.msg);
+      onLinkChange(this);
+    }
+  }
+
+  /* --- Peer partagé de l'appareil --- */
+  function startPeer(fixed = true) {
+    if (vpeer && !vpeer.destroyed) vpeer.destroy();
+    vpeer = new Peer(fixed ? vid : undefined, { debug: 1 });
+    vpeer.on('open', () => { idTries = 0; for (const l of links.values()) l.connect(); });
+    vpeer.on('call', c => { const l = links.get(c.peer); if (!l) { c.close(); return; } l.onCall(c); });
+    vpeer.on('connection', c => onIncoming(c));
+    vpeer.on('disconnected', () => setTimeout(() => { if (vpeer && !vpeer.destroyed && vpeer.disconnected) vpeer.reconnect(); }, 2000));
+    vpeer.on('error', e => {
+      if (e.type === 'peer-unavailable') {
+        const m = /peer\s+(\S+)/i.exec(e.message || '');
+        const l = m && links.get(m[1].replace(/[^\w-]/g, ''));
+        if (l) l.onUnavailable();
+        return;
+      }
+      if (e.type === 'unavailable-id') { // identifiant encore pris (rechargement rapide, autre onglet)
+        if (++idTries < 4) setTimeout(() => startPeer(true), 5000); else startPeer(false);
+        return;
+      }
+      for (const l of links.values()) if (l.state !== 'live') l.setState('err', 'Réseau indisponible');
+      setTimeout(() => { if (!vpeer || vpeer.destroyed) startPeer(fixed); else if (vpeer.disconnected) vpeer.reconnect(); }, 5000);
+    });
+  }
+  // Connexions entrantes vers cet appareil (centre, phrase secrète) : complétées dans les versions suivantes
+  function onIncoming(c) { c.on('open', () => setTimeout(() => { try { c.close(); } catch (e) {} }, 1000)); }
+
+  /* --- Synchronisation carnet ↔ liaisons --- */
+  function syncLinks() {
+    const cams = Carnet.all(), ids = new Set(cams.map(c => c.id));
+    for (const [id, l] of links) if (!ids.has(id)) { l.close(); if (l.tile) l.tile.remove(); links.delete(id); }
+    for (const c of cams) {
+      let l = links.get(c.id);
+      if (!l) { l = new Link(c); links.set(c.id, l); l.wantMedia = !cur; if (vpeer && vpeer.open) l.connect(); }
+      else { if (l.cam.k !== c.k) { l.cam.k = c.k; l.denied = false; l.connect(); } l.cam.name = c.name; l.cam.role = c.role; }
+    }
+    renderHome();
+  }
+
+  /* --- Accueil : mosaïque --- */
+  const STATE_CLS = { live: 'live', wait: 'wait', err: 'err' };
+  function renderHome() {
+    const g = $('#hGrid');
+    $('#hEmpty').classList.toggle('hidden', links.size > 0);
+    $('#hEdit').classList.toggle('hidden', links.size === 0);
+    for (const l of links.values()) {
+      if (!l.tile) {
+        const t = document.createElement('div');
+        t.className = 'tile';
+        t.innerHTML = '<div class="tv"><video autoplay muted playsinline></video><span class="tst pill"></span><button class="tdel danger" title="Retirer cette caméra">✕</button></div><div class="tname"></div>';
+        t.querySelector('.tv').addEventListener('click', e => { if (e.target.closest('.tdel')) return; openPlayer(l.cam.id); });
+        t.querySelector('.tdel').addEventListener('click', () => forgetCam(l));
+        l.tile = t;
+        onLinkStream(l);
+      }
+      if (l.tile.parentNode !== g) g.appendChild(l.tile);
+      onLinkChange(l);
+    }
+  }
+  let editMode = false;
+  $('#hEdit').addEventListener('click', () => { editMode = !editMode; $('#hGrid').classList.toggle('edit', editMode); setLabel($('#hEdit'), editMode ? 'Terminer' : 'Gérer'); });
+  function forgetCam(l) {
+    if (!confirm(`Retirer « ${l.name} » de cet appareil ? Il faudra la rajouter pour la revoir.`)) return false;
+    Carnet.remove(l.cam.id);
+    if (cur === l) { if (recorder) stopRec(); cur = null; }
+    syncLinks();
+    return true;
+  }
+
+  function onLinkChange(l) {
+    if (l.tile) {
+      const st = l.tile.querySelector('.tst');
+      st.textContent = l.text; st.className = 'tst pill ' + (STATE_CLS[l.state] || '');
+      l.tile.querySelector('.tname').textContent = l.name;
+    }
+    if (l === cur) {
+      const el = $('#vStatus'); el.textContent = l.name + ' · ' + l.text; el.className = 'pill ' + (STATE_CLS[l.state] || '');
+      $('#bStealth').classList.toggle('act', l.stealth);
+      $('#bStealth').title = l.stealth ? 'Mode discret actif : toucher pour rallumer l’aperçu de la caméra' : 'Passer la caméra en mode discret (écran noir)';
+      $('#bTorch').classList.toggle('on', l.torch);
+      $('#mTitle').textContent = 'Médias · ' + l.name;
+      showVersions();
+    }
+  }
+  function onLinkStream(l) {
+    if (l.tile) { const v = l.tile.querySelector('video'); if (v.srcObject !== l.stream) { v.srcObject = l.stream; if (l.stream) v.play().catch(() => {}); } }
+    if (l === cur) {
+      if (video.srcObject !== l.stream) {
+        if (recorder) stopRec();
+        video.srcObject = l.stream;
+        if (l.stream) video.play().catch(() => {});
+      }
+      $('#bSound').classList.toggle('hidden', !l.stream || l.stream.getAudioTracks().length === 0);
+    }
+    if (!l.stream && l.state === 'live') l.setState('wait', 'Flux interrompu');
+  }
+  function onLinkEvent(l, msg) {
+    if (msg.kind === 'motion') {
+      anyToast('🏃 Mouvement · ' + l.name + ' · ' + new Date(msg.ts).toLocaleTimeString('fr-FR'));
+      if (l.tile) { l.tile.classList.add('alert'); setTimeout(() => l.tile && l.tile.classList.remove('alert'), 4000); }
+    }
+    if (msg.kind === 'media' && l === cur) { clearTimeout(l._mrT); l._mrT = setTimeout(refreshMedia, 1000); }
+  }
+
+  /* --- Navigation accueil ↔ lecteur --- */
+  function openPlayer(id) {
+    const l = links.get(id);
+    if (!l) return;
+    if (recorder && cur !== l) stopRec();
+    cur = l;
+    LS.set('cv.cur', id);
+    backend = l.backend;
+    for (const x of links.values()) x.setMedia(x === l); // vidéo seulement pour la caméra affichée
+    if (l.state === 'err' && !l.denied) l.connect();
+    show('#vApp');
+    rot = getRot(id);
+    applyRot();
+    onLinkStream(l);
+    onLinkChange(l);
+  }
+  function openHome() {
+    if (recorder && !confirm('Un enregistrement est en cours. L’arrêter pour revenir aux caméras ?')) return;
+    if (recorder) stopRec();
+    cur = null;
+    LS.del('cv.cur');
+    backend = null;
+    video.srcObject = null;
+    for (const l of links.values()) l.setMedia(true);
+    show('#vHome');
+    renderHome();
+  }
+  $('#bHome').addEventListener('click', openHome);
+
+  /* --- Ajout de caméras --- */
   $('#vScanBtn').addEventListener('click', scanAndPair);
   $('#vLinkBtn').addEventListener('click', () => {
     const c = parseCreds($('#vLinkInput').value.trim());
     if (!c) { alert('Lien invalide.'); return; }
-    LS.set('cv.cam', JSON.stringify(c));
-    location.reload();
+    Carnet.add(c); LS.set('cv.cur', c.id); location.reload();
   });
-  if (!cam) { show('#vSetup'); return; }
-  show('#vApp');
-
-  const video = $('#video');
-  function setStatus(t, cls) { const el = $('#vStatus'); el.textContent = t; el.className = 'pill ' + (cls || ''); }
-  let toastT;
-  function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => el.style.display = 'none', 3000); }
-
-  /* --- Connexion --- */
-  let peer = null, conn = null, call = null, retryT = null, denied = false, streamT = null, camVer = null, camSusp = false;
-  function scheduleRetry(delay = 5000) {
-    if (denied) return;
-    clearTimeout(retryT);
-    retryT = setTimeout(connect, delay);
-  }
-  function connect() {
-    clearTimeout(retryT);
-    if (denied) return;
-    setStatus('Connexion…', 'wait');
-    if (!peer || peer.destroyed) {
-      peer = new Peer({ debug: 1 });
-      peer.on('open', openConn);
-      peer.on('call', onCall);
-      peer.on('disconnected', () => { setTimeout(() => { if (peer && !peer.destroyed && peer.disconnected) peer.reconnect(); }, 2000); });
-      peer.on('error', e => {
-        if (e.type === 'peer-unavailable') setStatus('Caméra hors ligne', 'err');
-        else setStatus('Erreur : ' + e.type, 'err');
-        if (peer.destroyed) peer = null;
-        scheduleRetry();
-      });
-    } else if (peer.open) openConn();
-    else if (peer.disconnected) peer.reconnect();
-  }
-  function openConn() {
-    if (conn) { const old = conn; conn = null; failPending('connexion renouvelée'); try { old.close(); } catch (e) {} }
-    const c = peer.connect(cam.id, { reliable: true });
-    conn = c;
-    c.on('open', () => c.send({ type: 'auth', k: cam.k, v: VERSION }));
-    c.on('data', onData);
-    c.on('close', () => { if (conn !== c) return; failPending('connexion perdue'); setStatus('Déconnecté', 'err'); scheduleRetry(); });
-    c.on('error', () => { if (conn === c) scheduleRetry(); });
-  }
-  /* --- Requêtes vers le vieux téléphone (réglages, médias) --- */
-  const pending = new Map();
-  let ridSeq = 0;
-  function arm(p) { clearTimeout(p.t); p.t = setTimeout(() => { pending.delete(p.id); p.rej(new Error('pas de réponse de la caméra')); }, 30000); }
-  function rpc(op, args, onChunk) {
-    return new Promise((res, rej) => {
-      if (!conn || !conn.open) return rej(new Error('non connecté à la caméra'));
-      const p = { id: ++ridSeq, op, res, rej, onChunk, chunks: [], got: 0, t: null };
-      pending.set(p.id, p);
-      arm(p);
-      conn.send({ type: 'req', rid: p.id, op, args: args || {} });
-    });
-  }
-  function failPending(reason) {
-    for (const p of pending.values()) { clearTimeout(p.t); p.rej(new Error(reason)); }
-    pending.clear();
-  }
-  const toBuf = d => d instanceof ArrayBuffer ? d : (d && d.buffer instanceof ArrayBuffer ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d);
-  backend = {
-    getCfg: () => rpc('cfg_get'),
-    setCfg: c => rpc('cfg_set', { cfg: c }),
-    list: () => rpc('list'),
-    thumb: async n => { const r = await rpc('thumb', { name: n }); return r ? new Blob([toBuf(r.buf)], { type: r.mime }) : null; },
-    get: (n, onP) => rpc('get', { name: n }, onP),
-    del: names => rpc('del', { names }),
-    capture: w => rpc('capture', { what: w })
-  };
-  let mediaRefreshT;
-  function onRpcMsg(msg) {
-    const p = pending.get(msg.rid);
-    if (!p) return;
-    if (msg.type === 'chunk') {
-      const b = toBuf(msg.data);
-      p.chunks.push(b); p.got += b.byteLength;
-      arm(p);
-      if (p.onChunk) p.onChunk(p.got);
-      return;
-    }
-    clearTimeout(p.t);
-    pending.delete(p.id);
-    if (!msg.ok) p.rej(new Error(msg.data || 'erreur'));
-    else if (p.op === 'get') p.res(new Blob(p.chunks, { type: msg.data.mime }));
-    else p.res(msg.data);
-  }
-
-  function onData(msg) {
-    if (!msg || typeof msg !== 'object') return;
-    if (msg.type === 'res' || msg.type === 'chunk') { onRpcMsg(msg); return; }
-    if (msg.type === 'event') {
-      if (msg.kind === 'motion') toast('🏃 Mouvement détecté ' + new Date(msg.ts).toLocaleTimeString('fr-FR'));
-      if (msg.kind === 'media') { clearTimeout(mediaRefreshT); mediaRefreshT = setTimeout(refreshMedia, 1000); }
-      return;
-    }
-    if ('stealth' in msg) setStealthBtn(!!msg.stealth);
-    if (msg.name && msg.name !== cam.name) { cam.name = msg.name; LS.set('cv.cam', JSON.stringify(cam)); showVersions(camVer); }
-    if ('suspended' in msg) { camSusp = !!msg.suspended; if (video.srcObject) setStatus(camSusp ? 'Caméra suspendue (verrouillage ou veille)' : 'En direct', camSusp ? 'wait' : 'live'); }
-    if (msg.type === 'updating') { setStatus('La caméra se met à jour…', 'wait'); return; }
-    if (msg.type === 'ok') {
-      camVer = msg.v; showVersions(msg.v);
-      if (!msg.v || cmpVer(msg.v, VERSION) < 0) toast('La caméra utilise une ancienne version : elle va se mettre à jour.');
-      else if (cmpVer(msg.v, VERSION) > 0 && selfUpdate(msg.v, () => setStatus('Mise à jour de cette page…', 'wait'))) return;
-      setStatus('Connecté, attente vidéo…', 'wait');
-      clearTimeout(streamT);
-      streamT = setTimeout(() => { if (!video.srcObject && conn && conn.open) conn.send({ type: 'recall' }); }, 8000);
-    } else if (msg.type === 'denied') {
-      denied = true;
-      setStatus('Clé refusée : rescannez le QR code', 'err');
-    } else if (msg.type === 'info') {
-      if ('torch' in msg) $('#bTorch').classList.toggle('on', !!msg.torch);
-      if (msg.torchOk === false) toast('Lampe non disponible sur cette caméra');
-    } else if (msg.type === 'err') toast(msg.msg);
-  }
-  function onCall(c) {
-    if (c.peer !== cam.id) { c.close(); return; }
-    if (call && call !== c) { const old = call; call = null; try { old.close(); } catch (e) {} }
-    call = c;
-    c.answer();
-    c.on('stream', s => showStream(s));
-    c.on('close', () => {
-      if (call !== c) return;
-      call = null;
-      if (recorder) stopRec();
-      video.srcObject = null;
-      setStatus('Flux interrompu', 'err');
-      scheduleRetry(2000);
-    });
-  }
-  function showStream(s) {
-    clearTimeout(streamT);
-    if (recorder && video.srcObject !== s) stopRec();
-    video.srcObject = s;
-    video.play().catch(() => {});
-    setStatus(camSusp ? 'Caméra suspendue (verrouillage ou veille)' : 'En direct', camSusp ? 'wait' : 'live');
-    $('#bSound').classList.toggle('hidden', s.getAudioTracks().length === 0);
-  }
 
   /* --- Rotation (mémorisée par caméra) --- */
-  const rotKey = 'cv.rot.' + cam.id;
-  let rot = (parseInt(LS.get(rotKey) || '0', 10) || 0) % 360;
+  const getRot = id => (parseInt(LS.get('cv.rot.' + id) || '0', 10) || 0) % 360;
+  let rot = 0;
   function applyRot() {
     const st = $('#stage');
     if (rot % 180) { video.style.width = st.clientHeight + 'px'; video.style.height = st.clientWidth + 'px'; }
     else { video.style.width = ''; video.style.height = ''; }
     video.style.transform = rot ? `rotate(${rot}deg)` : '';
   }
-  // Dessine l'image courante, pivotée de r degrés, dans le canvas (taille ajustée si besoin)
   function drawRotated(c, ctx, r) {
     const vw = video.videoWidth, vh = video.videoHeight;
     if (!vw) return;
@@ -1598,19 +1788,18 @@ function initViewer(cam) {
     ctx.drawImage(video, -vw / 2, -vh / 2);
   }
   $('#bRot').addEventListener('click', () => {
+    if (!cur) return;
     if (recorder) { toast('Rotation impossible pendant un enregistrement'); return; }
     rot = (rot + 90) % 360;
-    LS.set(rotKey, String(rot));
+    LS.set('cv.rot.' + cur.cam.id, String(rot));
     applyRot();
   });
   window.addEventListener('resize', applyRot);
   document.addEventListener('fullscreenchange', () => setTimeout(applyRot, 100));
-  applyRot();
 
   /* --- Enregistrement --- */
   let recorder = null, chunks = [], recStart = 0, recTimer = null, recWake = null, recDrawT = null;
-  // (pickMime, stamp et download sont communs aux deux modes)
-  // Sans rotation : on enregistre le flux tel quel. Avec rotation : on enregistre un canvas pivoté (+ le son).
+  const fileBase = () => 'telecam_' + safeName(cur ? cur.name : 'camera') + '_' + stamp();
   function recordSource(s) {
     if (!rot) return s;
     const c = document.createElement('canvas'), ctx = c.getContext('2d'), r = rot;
@@ -1628,13 +1817,11 @@ function initViewer(cam) {
     try { recorder = new MediaRecorder(recordSource(s), mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : undefined); }
     catch (e) { toast('Erreur : ' + e.message); recorder = null; clearInterval(recDrawT); return; }
     chunks = [];
-    const name = 'telecam_' + stamp();
-    const rec = recorder;
+    const name = fileBase(), rec = recorder;
     rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
     rec.onstop = () => {
       const type = rec.mimeType || mime || 'video/webm';
-      const ext = type.includes('mp4') ? 'mp4' : 'webm';
-      if (chunks.length) download(new Blob(chunks, { type }), name + '.' + ext);
+      if (chunks.length) download(new Blob(chunks, { type }), name + '.' + (type.includes('mp4') ? 'mp4' : 'webm'));
       chunks = [];
       if (recorder === rec) recorder = null;
     };
@@ -1644,30 +1831,32 @@ function initViewer(cam) {
     $('#rec').classList.add('on');
     recTimer = setInterval(() => {
       const t = Math.floor((Date.now() - recStart) / 1000);
-      $('#rec').textContent = '⏺ ' + String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+      $('#rec').textContent = '⏺ ' + p2(Math.floor(t / 60)) + ':' + p2(t % 60);
     }, 500);
     try { if ('wakeLock' in navigator) recWake = await navigator.wakeLock.request('screen'); } catch (e) {}
   }
   function stopRec() {
     if (recorder && recorder.state !== 'inactive') recorder.stop();
+    recorder = recorder && recorder.state !== 'inactive' ? recorder : null;
     clearInterval(recTimer);
-    const dt = recDrawT; recDrawT = null; setTimeout(() => clearInterval(dt), 500); // laisse passer les dernières images
+    const dt = recDrawT; recDrawT = null; setTimeout(() => clearInterval(dt), 500);
     $('#bRec').classList.remove('on'); setIcon($('#bRec'), 'rec');
     $('#rec').classList.remove('on'); $('#rec').textContent = '⏺ 00:00';
     if (recWake) { recWake.release().catch(() => {}); recWake = null; }
   }
-  $('#bRec').addEventListener('click', () => recorder ? stopRec() : startRec());
+  $('#bRec').addEventListener('click', () => (recorder && recorder.state === 'recording') ? stopRec() : startRec());
   $('#bSnap').addEventListener('click', () => {
     if (!video.videoWidth) { toast('Pas de vidéo'); return; }
     const c = document.createElement('canvas');
     drawRotated(c, c.getContext('2d'), rot);
-    c.toBlob(b => { download(b, 'telecam_' + stamp() + '.jpg'); toast('Photo enregistrée'); }, 'image/jpeg', 0.92);
+    c.toBlob(b => { download(b, fileBase() + '.jpg'); toast('Photo enregistrée'); }, 'image/jpeg', 0.92);
   });
 
-  /* --- Commandes --- */
-  const send = m => { if (conn && conn.open) conn.send(m); else toast('Non connecté'); };
+  /* --- Commandes vers la caméra affichée --- */
+  const send = m => { if (!cur || !cur.send(m)) toast('Caméra non connectée'); };
   $('#bSwitch').addEventListener('click', () => send({ type: 'switch' }));
   $('#bTorch').addEventListener('click', () => send({ type: 'torch' }));
+  $('#bStealth').addEventListener('click', () => { if (!cur) return; send({ type: 'stealth', on: !cur.stealth }); toast(cur.stealth ? 'Mode discret désactivé' : 'Mode discret activé'); });
   $('#bSound').addEventListener('click', () => {
     video.muted = !video.muted;
     setIcon($('#bSound'), video.muted ? 'mute' : 'vol');
@@ -1678,44 +1867,57 @@ function initViewer(cam) {
     else if ($('#stage').requestFullscreen) $('#stage').requestFullscreen().catch(() => {});
     else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen(); // iPhone
   });
-  $('#bReco').addEventListener('click', () => { denied = false; if (peer) { peer.destroy(); peer = null; } connect(); });
-  function showVersions(camV) {
-    $('#vVersions').textContent = `Cette page : v${VERSION} · Caméra « ${cam.name || '?'} » : ${camV ? 'v' + camV : 'non connectée'}`;
-  }
-  showVersions(null);
-  let camStealth = false;
-  function setStealthBtn(on) {
-    camStealth = on;
-    $('#bStealth').classList.toggle('act', on);
-    $('#bStealth').title = on ? 'Mode discret actif : toucher pour rallumer l’aperçu de la caméra' : 'Passer la caméra en mode discret (écran noir)';
-  }
-  $('#bStealth').addEventListener('click', () => { send({ type: 'stealth', on: !camStealth }); toast(camStealth ? 'Mode discret désactivé' : 'Mode discret activé'); });
-  $('#devSection').classList.remove('hidden');
   $('#bMedia').addEventListener('click', openMedia);
-  $('#bCfg').addEventListener('click', () => openSettings(async () => {
-    if (!video.videoWidth) return null;
-    const c = document.createElement('canvas');
-    drawRotated(c, c.getContext('2d'), rot);
-    return c.toDataURL('image/jpeg', 0.7);
-  }, rot));
+
+  /* --- Réglages --- */
+  function showVersions() {
+    $('#vVersions').textContent = `Cette page : v${VERSION}` + (cur ? ` · « ${cur.name} » : ${cur.ver ? 'v' + cur.ver : 'non connectée'}` : '');
+  }
+  $('#bCfg').addEventListener('click', () => {
+    $('#devCamOnly').classList.remove('hidden');
+    openSettings(async () => {
+      if (!video.videoWidth) return null;
+      const c = document.createElement('canvas');
+      drawRotated(c, c.getContext('2d'), rot);
+      return c.toDataURL('image/jpeg', 0.7);
+    }, rot);
+  });
+  $('#hCfg').addEventListener('click', () => {
+    $('#sForm').innerHTML = '';
+    $('#devCamOnly').classList.add('hidden');
+    showVersions();
+    $('#pSettings').classList.remove('hidden');
+  });
+  $('#devSection').classList.remove('hidden');
+  $('#devName').value = LS.get('cv.devname') || '';
+  $('#devName').placeholder = devName();
+  $('#devName').addEventListener('change', e => { const v = e.target.value.trim().slice(0, 30); if (v) LS.set('cv.devname', v); else LS.del('cv.devname'); });
+  $('#bReco').addEventListener('click', () => { for (const l of links.values()) { l.denied = false; l.connect(); } toast('Reconnexion…'); });
   $('#bPair').addEventListener('click', async () => {
-    if (recorder) { if (!confirm('Un enregistrement est en cours. L’arrêter pour scanner une autre caméra ?')) return; stopRec(); }
-    await scanAndPair(); // si annulé, on reste sur la caméra actuelle
+    if (recorder) { if (!confirm('Un enregistrement est en cours. L’arrêter pour ajouter une caméra ?')) return; stopRec(); }
+    await scanAndPair();
   });
-  $('#bForget').addEventListener('click', () => {
-    if (!confirm('Oublier cette caméra ? Il faudra rescanner le QR code.')) return;
-    LS.del('cv.cam'); if (peer) peer.destroy(); location.reload();
-  });
+  $('#bForget').addEventListener('click', () => { if (cur && forgetCam(cur)) { $('#pSettings').classList.add('hidden'); show('#vHome'); for (const l of links.values()) l.setMedia(true); } });
   $('#bMode').addEventListener('click', () => {
     if (recorder && !confirm('Un enregistrement est en cours. Changer de mode quand même ?')) return;
     if (recorder) stopRec();
     setMode(null);
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && !denied && (!conn || !conn.open || !video.srcObject)) connect();
+    if (document.visibilityState !== 'visible') return;
+    if (!vpeer || vpeer.destroyed) startPeer(true);
+    else if (vpeer.disconnected) vpeer.reconnect();
+    for (const l of links.values()) if (!l.conn || !l.conn.open) l.connect();
   });
 
-  connect();
+  /* --- Démarrage --- */
+  const want = LS.get('cv.cur');
+  cur = null;
+  syncLinks();
+  if (want && links.has(want)) openPlayer(want);
+  else if (links.size === 1) openPlayer(links.keys().next().value);
+  else show('#vHome');
+  startPeer(true);
 }
 
 /* =====================================================================
@@ -1725,7 +1927,8 @@ function initViewer(cam) {
   // Lien d'appairage (QR code) : enregistre la caméra et passe en visionnage
   const creds = parseCreds(location.hash);
   if (creds) {
-    LS.set('cv.cam', JSON.stringify(creds));
+    Carnet.add(creds);
+    LS.set('cv.cur', creds.id);
     LS.set('cv.mode', 'view');
     history.replaceState(null, '', location.pathname); // la clé disparaît de la barre d'adresse
   }
@@ -1734,12 +1937,20 @@ function initViewer(cam) {
   if (qm === 'cam' || qm === 'view') { LS.set('cv.mode', qm); history.replaceState(null, '', location.pathname); }
 
   document.querySelectorAll('#choose .choice').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  // Lien d'appairage ouvert alors que la page est déjà affichée (seul le « # » change) : on l'ajoute aussi
+  window.addEventListener('hashchange', () => {
+    const c = parseCreds(location.hash);
+    if (!c) return;
+    Carnet.add(c);
+    LS.set('cv.cur', c.id);
+    LS.set('cv.mode', 'view');
+    history.replaceState(null, '', location.pathname);
+    location.reload();
+  });
 
   const mode = LS.get('cv.mode');
-  let cam = null;
-  try { cam = JSON.parse(LS.get('cv.cam') || 'null'); } catch (e) {}
   if (mode === 'cam') initCamera();
-  else if (mode === 'view') initViewer(cam);
+  else if (mode === 'view') initViewer();
   else show('#choose');
 })();
 </script>
