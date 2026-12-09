@@ -2,6 +2,13 @@
 
 Toutes les versions sont publiées sur https://gregzero.github.io/CamVeille/ (branche `main`).
 
+## 0.8.0 — 2026-12-09
+- **Enregistrer sur la caméra** (galerie) : durée au choix — 30 s, 1 min, 2 min, 5 min, 10 min ou **jusqu'à l'arrêt** (30 min maximum) — ; temps écoulé et total affichés, bouton **Arrêter** ; dernier choix mémorisé.
+- Indicateurs distincts dans le lecteur : **« ⏺ Ici · 0:42 »** (enregistrement sur cet appareil) et **« ⏺ Caméra · 0:42 / 2:00 »** (sur la caméra, toucher pour arrêter).
+- Libellés clarifiés : « Enreg. ici » / « Photo ici » (barre du lecteur) et « Enregistrer sur la caméra » / « Photo sur la caméra » (galerie).
+- Le mot « clip » est remplacé par « enregistrement » (détection, programmation, galerie).
+- Icônes : la rotation prend les deux flèches en cercle, caméra avant / arrière avec deux téléphones (face et dos), « Reconnecter » avec la flèche unique, icônes « ici » dédiées.
+
 ## 0.7.0 — 2026-12-09
 - **QR code plus lisible** : le nom de la caméra n'y figure plus (il arrive à la connexion), correction d'erreurs plus basse, affichage plus grand et bouton **« Agrandir le QR code »** (plein écran blanc). Grille de 37 × 37 au lieu de 41 × 41 (ou plus avec un nom accentué). Idem pour l'invitation du centre.
 - **Batterie de la caméra** (Chrome, Edge, Samsung Internet… ; pas Firefox) : niveau et charge sur les vignettes, dans le lecteur et les réglages ; **alertes** « chargeur débranché », « en charge » et « batterie faible » (seuil réglable).

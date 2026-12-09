@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>TeleCam 0.7.0</title>
+<title>TeleCam 0.8.0</title>
 <style>
 :root{color-scheme:dark;--bg:#111;--fg:#eee;--muted:#888;--card:#1c1c1f;--field:#2a2a2e;--line:#444;--acc:#2f6fed;--onacc:#fff;--sec:#33343a;--bar:#18181b;--btn:#2a2a2e;--rec:#e24b4a;--stage:#000}
 :root[data-theme=oled]{--bg:#000;--fg:#d6d6d6;--muted:#7a7a7a;--card:#0c0c0c;--field:#151515;--line:#2a2a2a;--acc:#2fbf71;--onacc:#000;--sec:#1a1a1a;--bar:#000;--btn:#111;--stage:#000}
@@ -56,6 +56,8 @@ button.choice span{display:block;font-size:.85rem;opacity:.75;margin-top:4px}
 #vStatus.wait::before{color:#fc3}
 #vStatus.err::before{color:#f44}
 #rec{right:10px;color:var(--rec);display:none}
+#crec{right:10px;top:42px;color:var(--rec);display:none;cursor:pointer}
+#crec.on{display:block}
 #rec.on{display:block}
 #bar{display:flex;gap:6px;padding:8px;justify-content:center;flex-wrap:wrap;background:var(--bar)}
 #bar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;color:var(--fg);background:transparent;border-radius:10px;width:48px;height:46px}
@@ -341,14 +343,15 @@ body.role-view .needfull{display:none!important}
   <div id="stage">
     <video id="video" autoplay muted playsinline></video>
     <div id="vStatus" class="pill wait">Connexion…</div>
-    <div id="rec" class="pill">⏺ 00:00</div>
+    <div id="rec" class="pill">⏺ Ici · 0:00</div>
+    <div id="crec" class="pill" title="Enregistrement en cours sur la caméra (toucher pour l'arrêter)"></div>
     <div id="toast"></div>
   </div>
   <div id="bar">
     <button id="bHome" title="Toutes les caméras" data-ic="grid" data-lb="Caméras"></button>
-    <button id="bRec" title="Enregistrer" data-ic="rec" data-lb="Enreg."></button>
-    <button id="bSnap" title="Photo" data-ic="photo" data-lb="Photo"></button>
-    <button class="needfull" id="bSwitch" title="Changer de caméra" data-ic="switch" data-lb="Caméra"></button>
+    <button id="bRec" title="Enregistrer sur cet appareil" data-ic="recHere" data-lb="Enreg. ici"></button>
+    <button id="bSnap" title="Photo sur cet appareil" data-ic="snapHere" data-lb="Photo ici"></button>
+    <button class="needfull" id="bSwitch" title="Caméra avant / arrière" data-ic="flip" data-lb="Avant/arr."></button>
     <button class="needfull" id="bTorch" title="Lampe" data-ic="torch" data-lb="Lampe"></button>
     <button id="bSound" title="Son" class="hidden" data-ic="mute" data-lb="Son"></button>
     <button id="bFull" title="Plein écran" data-ic="max" data-lb="Plein"></button>
@@ -393,7 +396,7 @@ body.role-view .needfull{display:none!important}
       <label for="devName">Nom de cet appareil</label>
       <input id="devName" maxlength="30" autocomplete="off">
       <div class="row">
-        <button class="sec" id="bReco" data-ic="plug">Reconnecter</button>
+        <button class="sec" id="bReco" data-ic="reload">Reconnecter</button>
         <button class="sec" id="bPair" data-ic="scan">Ajouter une caméra</button>
         <span id="devCamOnly"><button class="danger" id="bForget" data-ic="x">Retirer cette caméra</button></span>
         <button class="sec" id="bMode" data-ic="swap">Changer de mode</button>
@@ -412,8 +415,8 @@ body.role-view .needfull{display:none!important}
     <div class="fld"><label>Activée</label><input type="checkbox" data-k="motion.on"></div>
     <div class="fld"><label>Sensibilité (1 à 10)</label><input type="range" min="1" max="10" step="1" data-k="motion.sens"></div>
     <div class="fld"><label>Prendre une photo</label><input type="checkbox" data-k="motion.photo"></div>
-    <div class="fld"><label>Enregistrer un clip</label><input type="checkbox" data-k="motion.clip"></div>
-    <div class="fld"><label>Durée du clip (s, prolongée tant que ça bouge)</label><input type="number" min="5" max="300" data-k="motion.clipSec"></div>
+    <div class="fld"><label>Faire un enregistrement</label><input type="checkbox" data-k="motion.clip"></div>
+    <div class="fld"><label>Durée de l'enregistrement (s, prolongée tant que ça bouge)</label><input type="number" min="5" max="300" data-k="motion.clipSec"></div>
     <div class="fld"><label>Pause entre deux déclenchements (s)</label><input type="number" min="0" max="3600" data-k="motion.cooldown"></div>
     <label>Zone surveillée : tracez un rectangle sur l'image</label>
     <div class="zone"><img alt=""><div class="rect"></div></div>
@@ -423,8 +426,8 @@ body.role-view .needfull{display:none!important}
     <h3>⏱ Programmation</h3>
     <div class="fld"><label>Activée</label><input type="checkbox" data-k="sched.on"></div>
     <div class="fld"><label>Une photo toutes les (min, 0 = jamais)</label><input type="number" min="0" max="1440" data-k="sched.photoMin"></div>
-    <div class="fld"><label>Un clip toutes les (min, 0 = jamais)</label><input type="number" min="0" max="1440" data-k="sched.clipMin"></div>
-    <div class="fld"><label>Durée du clip (s)</label><input type="number" min="5" max="300" data-k="sched.clipSec"></div>
+    <div class="fld"><label>Un enregistrement toutes les (min, 0 = jamais)</label><input type="number" min="0" max="1440" data-k="sched.clipMin"></div>
+    <div class="fld"><label>Durée de l'enregistrement (s)</label><input type="number" min="5" max="300" data-k="sched.clipSec"></div>
   </div>
   <div class="card">
     <h3>🕙 Plage horaire</h3>
@@ -461,8 +464,16 @@ body.role-view .needfull{display:none!important}
   <div class="body">
     <div class="small" id="mUsage"></div>
     <div class="row">
-      <button class="sec needfull" id="mPhoto" data-ic="photo">Prendre une photo</button>
-      <button class="sec needfull" id="mClip" data-ic="video">Lancer un clip</button>
+      <button class="sec needfull" id="mPhoto" data-ic="photo">Photo sur la caméra</button>
+      <button class="sec needfull" id="mClip" data-ic="video">Enregistrer sur la caméra</button>
+    </div>
+    <div id="mRecChoice" class="card hidden needfull" style="margin-top:10px">
+      <div class="small">Durée de l'enregistrement sur la caméra (le fichier reste sur la caméra et apparaîtra dans cette galerie) :</div>
+      <div class="row" id="mDur"></div>
+    </div>
+    <div id="mRecOn" class="card hidden" style="margin-top:10px;border:1px solid var(--rec)">
+      <div id="mRecTxt"></div>
+      <div class="row"><button class="danger needfull" id="mRecStop" data-ic="stop">Arrêter l'enregistrement</button></div>
     </div>
     <div class="row">
       <select id="mFilter" style="flex:1;width:auto">
@@ -509,7 +520,7 @@ body.role-view .needfull{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION = '0.7.0';
+const VERSION = '0.8.0';
 const $ = s => document.querySelector(s);
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -701,12 +712,15 @@ const ICON = {
   rec: '<circle cx="12" cy="12" r="6.5" fill="currentColor" stroke="none"/>',
   stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor" stroke="none"/>',
   photo: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
-  switch: '<path d="M4.5 11a8 8 0 0 1 14-4.5M19.5 13a8 8 0 0 1-14 4.5"/><path d="M19 3v4h-4M5 21v-4h4"/>',
+  flip: '<rect x="2.5" y="4" width="8" height="15" rx="1.8"/><circle cx="6.5" cy="7" r="1" fill="currentColor" stroke="none"/><rect x="13.5" y="4" width="8" height="15" rx="1.8"/><circle cx="17.5" cy="9" r="2"/><path d="M9 21.5h6M13.5 20l1.5 1.5-1.5 1.5"/>',
+  recHere: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/>',
+  snapHere: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M8.8 10.2h1.6l1-1.4h1.2l1 1.4h1.6v4.6H8.8z"/>',
+  reload: '<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/>',
   torch: '<path d="M7 3h10v4l-3 4v10h-4V11L7 7z"/><path d="M7 7h10M12 14v2"/>',
   vol: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/>',
   mute: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9.5l4.5 5M21.5 9.5l-4.5 5"/>',
   max: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
-  rotate: '<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/>',
+  rotate: '<path d="M4.5 11a8 8 0 0 1 14-4.5M19.5 13a8 8 0 0 1-14 4.5"/><path d="M19 3v4h-4M5 21v-4h4"/>',
   spy: '<path d="M2.5 10.5h19"/><path d="M6 10.5V6a2 2 0 0 1 2-2h1.5l2.5 1.5L14.5 4H16a2 2 0 0 1 2 2v4.5"/><path d="M6 8.5h12"/><circle cx="7.5" cy="16.5" r="3"/><circle cx="16.5" cy="16.5" r="3"/><path d="M10.5 16.5h3"/>',
   media: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-9 8"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
@@ -1033,8 +1047,39 @@ $('#mMore').addEventListener('click', showMoreMedia);
 $('#mPhoto').addEventListener('click', async () => {
   try { await backend.capture('photo'); setTimeout(refreshMedia, 800); } catch (e) { alert('Échec : ' + e.message); }
 });
-$('#mClip').addEventListener('click', async () => {
-  try { await backend.capture('clip'); alert('Clip lancé sur la caméra. Il apparaîtra dans la liste une fois terminé.'); } catch (e) { alert('Échec : ' + e.message); }
+/* --- Enregistrement sur la caméra : durée au choix ou jusqu'à l'arrêt --- */
+const REC_DUR = [[30, '30 s'], [60, '1 min'], [120, '2 min'], [300, '5 min'], [600, '10 min'], [0, 'Jusqu’à l’arrêt']];
+let recInfo = () => null; // fourni par le mode actif : { start, end, untilStop } ou null
+const fmtDur = ms => { const t = Math.max(0, Math.round(ms / 1000)); return Math.floor(t / 60) + ':' + p2(t % 60); };
+function recLabel(r) { return fmtDur(Date.now() - r.start) + (r.untilStop ? ' (jusqu’à l’arrêt, 30 min max)' : ' / ' + fmtDur(r.end - r.start)); }
+function updateRecUI() {
+  const r = recInfo(), on = !!r;
+  $('#mRecOn').classList.toggle('hidden', !on);
+  $('#mClip').classList.toggle('hidden', on);
+  if (on) { $('#mRecTxt').textContent = '⏺ Enregistrement en cours sur la caméra · ' + recLabel(r); $('#mRecChoice').classList.add('hidden'); }
+  const cp = $('#crec');
+  cp.classList.toggle('on', on);
+  if (on) cp.textContent = '⏺ Caméra · ' + fmtDur(Date.now() - r.start) + (r.untilStop ? '' : ' / ' + fmtDur(r.end - r.start));
+}
+setInterval(updateRecUI, 500);
+REC_DUR.forEach(([sec, txt]) => {
+  const b = document.createElement('button');
+  b.className = 'sec'; b.textContent = txt; b.dataset.sec = sec;
+  b.onclick = async () => {
+    LS.set('cv.recSec', String(sec));
+    $('#mRecChoice').classList.add('hidden');
+    try { await backend.capture('record', { sec }); setTimeout(updateRecUI, 300); } catch (e) { alert('Échec : ' + e.message); }
+  };
+  $('#mDur').appendChild(b);
+});
+$('#mClip').addEventListener('click', () => {
+  const last = LS.get('cv.recSec') || '60';
+  document.querySelectorAll('#mDur button').forEach(b => { b.className = b.dataset.sec === last ? '' : 'sec'; });
+  $('#mRecChoice').classList.toggle('hidden');
+});
+$('#mRecStop').addEventListener('click', async () => {
+  if (!confirm('Arrêter l’enregistrement en cours sur la caméra ?')) return;
+  try { await backend.recStop(); } catch (e) { alert('Échec : ' + e.message); }
 });
 
 function show(id) { ['#choose', '#cam', '#vHome', '#vApp'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
@@ -1151,7 +1196,7 @@ function initCamera() {
   function updateWatch() {
     const m = cfg.motion.on ? 'oui' : 'non', s = cfg.sched.on ? 'oui' : 'non';
     const h = cfg.hours.on ? ` · ${cfg.hours.from}–${cfg.hours.to}${inHours() ? '' : ' (hors plage)'}` : '';
-    $('#cWatch').textContent = `Surveillance : 🏃 mouvement ${m} · ⏱ programmation ${s}${h}${clip ? ' · 🎬 clip en cours' : ''}${bat ? ' · ' + batTxt(bat) : ''}`;
+    $('#cWatch').textContent = `Surveillance : 🏃 mouvement ${m} · ⏱ programmation ${s}${h}${clip ? ' · ⏺ enregistrement en cours' : ''}${bat ? ' · ' + batTxt(bat) : ''}`;
   }
 
   /* --- Stockage (espace privé du navigateur, OPFS) --- */
@@ -1243,16 +1288,28 @@ function initCamera() {
   }
   const MAX_CLIP = 300000; // 5 min maximum par clip
   let clip = null; // clip en cours : { rec, name, start, end, ... }
-  async function startClip(trig, sec) {
+  const MAX_MANUAL = 1800000; // « jusqu'à l'arrêt » : 30 min maximum
+  function recState() { // pour l'affichage à distance (durées, pas d'heures : les horloges peuvent différer)
+    if (!clip) return null;
     const now = Date.now();
-    if (clip) { clip.end = Math.min(Math.max(clip.end, now + sec * 1000), clip.start + MAX_CLIP); return; } // on prolonge
+    return { el: now - clip.start, tot: clip.untilStop ? 0 : clip.end - clip.start, until: !!clip.untilStop };
+  }
+  const broadcastRec = () => broadcast({ type: 'info', rec: recState() });
+  async function startClip(trig, sec, manual = false) {
+    const now = Date.now();
+    if (clip) { // un enregistrement est déjà en cours : on le prolonge, jamais on ne le raccourcit
+      if (manual) { clip.untilStop = !sec; clip.end = Math.max(clip.end, sec ? now + sec * 1000 : clip.start + MAX_MANUAL); }
+      else clip.end = Math.max(clip.end, Math.min(now + sec * 1000, clip.start + MAX_CLIP));
+      broadcastRec();
+      return;
+    }
     if (!stream || !window.MediaRecorder) return;
     const mime = pickMime(), ext = mime.includes('mp4') ? 'mp4' : 'webm';
     const name = mediaName(trig, ext);
     let rec;
     try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 1500000 } : undefined); }
     catch (e) { console.warn(e); return; }
-    const c = { rec, name, start: now, end: now + sec * 1000, chain: Promise.resolve(), writable: null, bytes: 0, timer: null };
+    const c = { rec, name, start: now, end: manual && !sec ? now + MAX_MANUAL : now + sec * 1000, untilStop: manual && !sec, chain: Promise.resolve(), writable: null, bytes: 0, timer: null };
     clip = c;
     try {
       await saveThumb(name);
@@ -1265,6 +1322,7 @@ function initCamera() {
       c.chain = c.chain.then(() => c.writable.close()).catch(() => {}).then(async () => {
         if (clip === c) clip = null;
         updateWatch();
+        broadcastRec();
         if (!c.bytes) await Store.del(name).catch(() => {});
         else afterSave(name);
       });
@@ -1272,6 +1330,7 @@ function initCamera() {
     c.timer = setInterval(() => { if (Date.now() >= c.end && rec.state !== 'inactive') rec.stop(); }, 500);
     rec.start(1000);
     updateWatch();
+    broadcastRec();
   }
   function stopClip() { if (clip && clip.rec.state !== 'inactive') clip.rec.stop(); }
   /* --- Économie : caméra coupée quand elle ne sert à rien --- */
@@ -1304,12 +1363,13 @@ function initCamera() {
     else sleepCamera();
   }, 4000);
 
-  async function capture(what) {
+  async function capture(what, args = {}) {
     if (!started) throw new Error('caméra non démarrée');
     await wakeCamera();
     for (let i = 0; i < 40 && !proc.videoWidth; i++) await sleep(100); // image prête après un réveil
     if (what === 'photo') await savePhoto('man');
-    else await startClip('man', cfg.sched.clipSec || 30);
+    else if (what === 'record') await startClip('man', clamp(args.sec, 0, 1800, 60), true);
+    else await startClip('man', cfg.sched.clipSec || 30); // anciens visionneurs
   }
 
   /* --- Programmation --- */
@@ -1349,7 +1409,7 @@ function initCamera() {
   }
   function onMotion() {
     const m = cfg.motion, now = Date.now();
-    if (clip && m.clip) clip.end = Math.min(Math.max(clip.end, now + m.clipSec * 1000), clip.start + MAX_CLIP); // ça bouge encore : on prolonge
+    if (clip && m.clip && !clip.untilStop) { const e = Math.max(clip.end, Math.min(now + m.clipSec * 1000, clip.start + MAX_CLIP)); if (e !== clip.end) { clip.end = e; broadcastRec(); } } // ça bouge encore : on prolonge
     if (now - lastMotion < m.cooldown * 1000) return;
     lastMotion = now;
     status('🏃 Mouvement détecté à ' + new Date().toLocaleTimeString('fr-FR'));
@@ -1384,7 +1444,8 @@ function initCamera() {
         data = { mime: mimeOf(args.name), size: f.size };
       }
       else if (op === 'del') { for (const n of [].concat(args.names || args.name)) await Store.del(n); }
-      else if (op === 'capture') await capture(args.what);
+      else if (op === 'capture') await capture(args.what, args);
+      else if (op === 'rec_stop') stopClip();
       else if (op === 'key_add') { // un centre demande une clé propre pour l'un de ses appareils
         const k = hex(16);
         access.push({ k, role: args.role === 'view' ? 'view' : 'full', label: String(args.label || 'Appareil').slice(0, 30), by: String(args.by || '').slice(0, 30), added: Date.now() });
@@ -1406,8 +1467,10 @@ function initCamera() {
     thumb: n => Store.thumb(n),
     get: n => Store.file(n),
     del: async names => { for (const n of names) await Store.del(n); },
-    capture: w => capture(w)
+    capture: (w, a) => capture(w, a),
+    recStop: async () => stopClip()
   };
+  recInfo = () => clip ? { start: clip.start, end: clip.end, untilStop: !!clip.untilStop } : null;
   $('#cMediaBtn').addEventListener('click', openMedia);
   $('#cInstallBox').classList.toggle('hidden', isApp);
   $('#cInstall').addEventListener('click', async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; });
@@ -1578,7 +1641,7 @@ function initCamera() {
           const a = access.find(x => x.k === msg.k);
           if (a) { a.last = Date.now(); if (msg.dev) a.label = String(msg.dev).slice(0, 30); saveAccess(); }
           if (msg.v && cmpVer(msg.v, VERSION) > 0) camUpdate(msg.v); // le visionneur est plus récent
-          conn.send({ type: 'ok', v: VERSION, name: camName(), role, facing: settings.facing, audio: settings.audio, stealth, suspended: camSuspended, bat, sleep: sleeping });
+          conn.send({ type: 'ok', v: VERSION, name: camName(), role, rec: recState(), facing: settings.facing, audio: settings.audio, stealth, suspended: camSuspended, bat, sleep: sleeping });
           if (msg.media === false) viewers.set(conn.peer, { conn, call: null }); // visionneur qui n'affiche pas cette caméra
           else callViewer(conn);
         } else {
@@ -1840,7 +1903,8 @@ function initViewer() {
         thumb: async n => { const r = await rpc('thumb', { name: n }); return r ? new Blob([toBuf(r.buf)], { type: r.mime }) : null; },
         get: (n, onP) => rpc('get', { name: n }, onP),
         del: names => rpc('del', { names }),
-        capture: w => rpc('capture', { what: w })
+        capture: (w, a) => rpc('capture', Object.assign({ what: w }, a || {})),
+        recStop: () => rpc('rec_stop')
       };
     }
     get name() { return this.cam.name || 'Caméra ' + this.cam.id.slice(-4).toUpperCase(); }
@@ -1932,6 +1996,7 @@ function initViewer() {
       if (msg.name && msg.name !== this.cam.name) { this.cam.name = msg.name; Carnet.update(this.cam.id, { name: msg.name }); }
       if ('suspended' in msg) { this.susp = !!msg.suspended; this.liveState(); }
       if ('bat' in msg) this.bat = msg.bat;
+      if ('rec' in msg) this.rec = msg.rec ? { start: Date.now() - msg.rec.el, end: Date.now() - msg.rec.el + (msg.rec.tot || 0), untilStop: !!msg.rec.until } : null;
       if ('sleep' in msg) { this.sleep = !!msg.sleep; if (!this.stream && this.conn && this.conn.open) this.setState('wait', this.sleep ? '💤 En veille (économie)' : (this.wantMedia ? 'Réveil de la caméra…' : 'Connectée')); }
       if (msg.type === 'updating') { this.setState('wait', 'Mise à jour de la caméra…'); return; }
       if (msg.type === 'ok') {
@@ -2460,7 +2525,7 @@ function initViewer() {
     $('#rec').classList.add('on');
     recTimer = setInterval(() => {
       const t = Math.floor((Date.now() - recStart) / 1000);
-      $('#rec').textContent = '⏺ ' + p2(Math.floor(t / 60)) + ':' + p2(t % 60);
+      $('#rec').textContent = '⏺ Ici · ' + Math.floor(t / 60) + ':' + p2(t % 60);
     }, 500);
     try { if ('wakeLock' in navigator) recWake = await navigator.wakeLock.request('screen'); } catch (e) {}
   }
@@ -2469,8 +2534,8 @@ function initViewer() {
     recorder = recorder && recorder.state !== 'inactive' ? recorder : null;
     clearInterval(recTimer);
     const dt = recDrawT; recDrawT = null; setTimeout(() => clearInterval(dt), 500);
-    $('#bRec').classList.remove('on'); setIcon($('#bRec'), 'rec');
-    $('#rec').classList.remove('on'); $('#rec').textContent = '⏺ 00:00';
+    $('#bRec').classList.remove('on'); setIcon($('#bRec'), 'recHere');
+    $('#rec').classList.remove('on'); $('#rec').textContent = '⏺ Ici · 0:00';
     if (recWake) { recWake.release().catch(() => {}); recWake = null; }
   }
   $('#bRec').addEventListener('click', () => (recorder && recorder.state === 'recording') ? stopRec() : startRec());
@@ -2544,6 +2609,12 @@ function initViewer() {
   });
 
   /* --- Démarrage --- */
+  recInfo = () => (cur && cur.rec) || null;
+  $('#crec').addEventListener('click', async () => {
+    if (!cur || !cur.rec || cur.cam.role === 'view') return;
+    if (!confirm('Arrêter l’enregistrement en cours sur la caméra « ' + cur.name + ' » ?')) return;
+    try { await cur.backend.recStop(); } catch (e) { toast('Échec : ' + e.message); }
+  });
   const want = LS.get('cv.cur');
   cur = null;
   syncLinks();
